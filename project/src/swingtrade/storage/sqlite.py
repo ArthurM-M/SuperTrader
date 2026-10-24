@@ -1,4 +1,4 @@
-"""Conexão SQLite, versão canônica via PRAGMA user_version e schema v1."""
+"""Conexão SQLite, versão canônica via PRAGMA user_version e schema v2."""
 
 from __future__ import annotations
 
@@ -7,9 +7,23 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
-_EXPECTED_TABLES = frozenset({"campaigns", "events", "experiments"})
+_EXPECTED_TABLES = frozenset(
+    {
+        "campaigns",
+        "events",
+        "experiments",
+        "sequences",
+        "dataset_publications",
+        "ingest_ledger",
+        "instruments",
+        "instrument_aliases",
+        "symbol_history",
+        "instrument_links",
+        "schedule_transitions",
+    }
+)
 _EXPECTED_TRIGGERS = frozenset(
     {
         "campaigns_no_update",
@@ -18,6 +32,20 @@ _EXPECTED_TRIGGERS = frozenset(
         "events_no_delete",
         "experiments_no_update",
         "experiments_no_delete",
+        "dataset_publications_no_update",
+        "dataset_publications_no_delete",
+        "ingest_ledger_no_update",
+        "ingest_ledger_no_delete",
+        "instruments_no_update",
+        "instruments_no_delete",
+        "instrument_aliases_no_update",
+        "instrument_aliases_no_delete",
+        "symbol_history_no_update",
+        "symbol_history_no_delete",
+        "instrument_links_no_update",
+        "instrument_links_no_delete",
+        "schedule_transitions_no_update",
+        "schedule_transitions_no_delete",
     }
 )
 _EXPECTED_INDEXES = frozenset(
@@ -28,9 +56,25 @@ _EXPECTED_INDEXES = frozenset(
         "idx_experiments_hypothesis",
         "idx_experiments_run_type",
         "idx_experiments_trial_class",
+        "ux_dataset_publications_root",
+        "ux_dataset_publications_child",
+        "idx_dataset_publications_published",
+        "idx_ingest_ledger_logical",
+        "idx_ingest_ledger_dataset",
+        "idx_ingest_ledger_manifest",
+        "ux_instrument_aliases_strong",
+        "ux_instrument_aliases_weak",
+        "idx_instrument_aliases_instrument",
+        "idx_instrument_links_from",
+        "ux_schedule_claim",
+        "ux_schedule_terminal",
+        "ux_schedule_attempt_start",
+        "ux_schedule_attempt_outcome",
+        "idx_schedule_session",
     }
 )
 _SCHEMA_PATH = Path(__file__).with_name("schema.sql")
+_MIGRATION_V1_TO_V2 = Path(__file__).with_name("migrations").joinpath("v1_to_v2.sql")
 
 
 class SchemaError(Exception):
@@ -81,8 +125,26 @@ def _validate_schema(conn: sqlite3.Connection) -> None:
         raise SchemaError("SCHEMA_INCOMPLETE", "índices esperados ausentes")
 
 
+def _migrate_v1_to_v2(conn: sqlite3.Connection) -> None:
+    tables = _master_names(conn, "table")
+    required = {"campaigns", "events", "experiments"}
+    if not required.issubset(tables):
+        raise SchemaError(
+            "SCHEMA_PARTIAL_OR_FOREIGN",
+            "banco v1 não contém as tabelas normativas do M0",
+        )
+    if not _MIGRATION_V1_TO_V2.is_file():
+        raise SchemaError("SCHEMA_MIGRATION_MISSING", "arquivo de migração v1->v2 ausente")
+    try:
+        conn.executescript(_MIGRATION_V1_TO_V2.read_text(encoding="utf-8"))
+    except sqlite3.Error as exc:
+        raise SchemaError("SCHEMA_MIGRATION_FAILED", "falha ao migrar v1 para v2") from exc
+    if _user_version(conn) != SCHEMA_VERSION:
+        raise SchemaError("SCHEMA_MIGRATION_FAILED", "user_version não avançou para v2")
+
+
 def init_db(path: str | Path) -> sqlite3.Connection:
-    """Inicializa o schema v1 de forma idempotente e falha fechado."""
+    """Inicializa v2 ou migra v1 de forma atômica; falha fechado nas demais versões."""
     conn = open_db(path)
     try:
         version = _user_version(conn)
@@ -101,6 +163,9 @@ def init_db(path: str | Path) -> sqlite3.Connection:
             _validate_schema(conn)
         elif version > SCHEMA_VERSION:
             raise SchemaError("SCHEMA_NEWER_THAN_CODE", "banco mais novo que o código")
+        elif version == 1:
+            _migrate_v1_to_v2(conn)
+            _validate_schema(conn)
         else:
             raise SchemaError(
                 "SCHEMA_MIGRATION_MISSING",

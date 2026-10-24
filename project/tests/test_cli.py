@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from swingtrade.cli import main
-from swingtrade.storage.sqlite import init_db
+from swingtrade.storage.sqlite import SCHEMA_VERSION, init_db
 
 
 def _json(text: str) -> dict[str, Any]:
@@ -47,7 +47,7 @@ def test_init_db_is_idempotent_and_exports(
     assert main(["init-db", "--db", str(db)]) == 0
     conn = init_db(db)
     try:
-        assert conn.execute("PRAGMA user_version").fetchone()[0] == 1
+        assert conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
         count = conn.execute(
             "SELECT COUNT(*) FROM events WHERE event_type = 'DB_INITIALIZED'"
         ).fetchone()[0]

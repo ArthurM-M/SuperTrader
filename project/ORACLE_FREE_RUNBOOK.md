@@ -1,6 +1,14 @@
 # Runbook — Oracle Cloud Always Free (V9)
 
-Este documento prepara a implantação futura. O pacote V9 ainda não contém o motor Python; não criar serviços apontando para comandos que não existam. M1 pode preparar o host e M2a/M2b validar a Alpaca sem timers. Concluir M0–M6 e todos os aceites antes de M7; só M7 pode autorizar a ativação de timers de campanha. Criar unidades `systemd` `oneshot` + timers timezone-aware, inicialmente desabilitados; habilitação de campanha é M7. Não manter loop de polling de mercado o dia todo.
+Este documento prepara a implantação futura. O pacote já contém M0 e M1-A (PIT, Parquet,
+calendário e scheduler), mas nenhum serviço/timer foi criado. O preflight obrigatório de
+M1-B está em [`docs/M1B_ORACLE_PREFLIGHT.md`](docs/M1B_ORACLE_PREFLIGHT.md): nenhum
+recurso Oracle pode ser criado antes da aprovação do proprietário sobre região, rede,
+elegibilidade Always Free e custo exibido na Console. M1 pode preparar o host e M2a/M2b
+validar a Alpaca sem timers. Concluir M0–M6 e todos os aceites antes de M7; só M7 pode
+autorizar a ativação de timers de campanha. Criar unidades `systemd` `oneshot` + timers
+timezone-aware, inicialmente desabilitados; habilitação de campanha é M7. Não manter loop
+de polling de mercado o dia todo.
 
 ## 1. Custo e recursos
 

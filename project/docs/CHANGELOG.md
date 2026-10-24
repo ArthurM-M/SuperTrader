@@ -1,5 +1,33 @@
 # Changelog documental
 
+## M1-A — implementação (24/10/2026)
+
+- Criou modelos point-in-time (`swingtrade.data.pit`) com `available_at` por versão,
+  `known_as_of`, `effective_as_of` (filtros antes da seleção), cancelamentos explícitos,
+  ambiguidade sem vencedor arbitrário e guarda de look-ahead.
+- Criou registry mestre de identidade em SQLite (`instruments`, `instrument_aliases`,
+  `symbol_history`, `instrument_links`); identidade só unifica com `SAME_ENTITY` +
+  evidência; `SUCCESSOR_OF` nunca funde IDs; sem merge entre fontes por ticker.
+- Criou estrutura de ações corporativas com `effective_session`/`effective_at`, política
+  conservadora de simultaneidade e aritmética da SPEC §2.5 preservada.
+- Criou persistência Parquet write-once (`os.link` no-clobber), manifestos com identidade
+  por dataset, verificação de integridade e de equivalência lógica, e hash de conjunto.
+- Criou publicação transacional: reserva durável de sequências com lacunas, verificação de
+  manifesto-pai = head, anti-bifurcação e varredura de arquivos órfãos.
+- Criou calendário NYSE congelado (4021 sessões, 34 early closes) via oráculo pinado, com
+  separação entre visão operacional e histórico de conhecimento, horizonte fechado e
+  testes de DST em sessões reais.
+- Criou scheduler idempotente: plano puro, claim único, estado terminal único, tentativas
+  `t0/t0+60s/t0+360s`, `MISSED_WINDOW` sem catch-up e `ABANDONED` após reinício. Nenhum
+  timer, serviço ou unidade `systemd` foi criado ou habilitado.
+- Migração de schema v1→v2 atômica, preservando dados e triggers do M0.
+- CLI passou a expor apenas comandos read-only adicionais: `calendar-check`,
+  `schedule-plan`, `datasets-verify`; entry point `swingtrade` e `python -m swingtrade`
+  adicionados (o M0 não tinha console script instalável).
+- Evidência local: 288 testes offline passando; `ruff check`, `ruff format --check` e
+  `mypy` sem erros; `config.yaml` inalterado (`f55a7986…`).
+- `M1-B` (Oracle) permanece `NOT_STARTED`; nenhum recurso, credencial ou custo.
+
 ## M0 — implementação (24/10/2026)
 
 - Criou o pacote `swingtrade` com schema Pydantic estrito, política de runtime `M0_GUARDRAILS`, bloqueio estrutural de live, host paper fixo, orçamento zero, varredura de segredos antes de hash/log e hashes semântico/arquivo.

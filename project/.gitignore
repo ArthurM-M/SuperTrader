@@ -21,10 +21,10 @@ dist/
 .coverage
 htmlcov/
 
-# Runtime/personal/licensed data
-data/
-logs/
-cache/
+# Runtime/personal/licensed data (apenas na raiz do projeto)
+/data/
+/logs/
+/cache/
 reports/generated/
 *.sqlite
 *.sqlite3

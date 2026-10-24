@@ -8,6 +8,7 @@ import pytest
 
 from swingtrade.cli import build_parser
 from swingtrade.config import load_config
+from swingtrade.config.hashing import file_sha256
 from swingtrade.core.execution import (
     ORDER_CAPABLE_MODULES,
     PAPER_ENDPOINT,
@@ -186,6 +187,9 @@ def test_cli_has_no_order_commands() -> None:
         "init-db",
         "check-lock",
         "export-csv",
+        "calendar-check",
+        "schedule-plan",
+        "datasets-verify",
     }
 
 
@@ -201,3 +205,68 @@ def test_config_endpoint_is_fixed_paper(config_path: Path) -> None:
     config = load_config(config_path).config
     assert config.broker.fixed_paper_endpoint == PAPER_ENDPOINT
     assert config.broker.trading_host_allowlist == [PAPER_HOST]
+
+
+FORBIDDEN_IMPORTS = {
+    "http.client",
+    "urllib.request",
+    "requests",
+    "aiohttp",
+    "httpx",
+    "alpaca",
+    "alpaca_py",
+}
+
+FORBIDDEN_ATTRIBUTES = {
+    ("socket", "socket"),
+    ("socket", "create_connection"),
+    ("socket", "getaddrinfo"),
+}
+
+
+def _forbidden(module: str) -> bool:
+    return any(module == item or module.startswith(f"{item}.") for item in FORBIDDEN_IMPORTS)
+
+
+EXPECTED_CONFIG_SHA256 = "f55a798656b1d327669f4345e987f7e341c518d0b65db6a6fd0c58ba09bc743a"
+
+
+def test_m1_code_does_not_open_network_or_manage_services() -> None:
+    for path in (PROJECT_ROOT / "src").rglob("*.py"):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    assert not _forbidden(alias.name), f"{path}: import {alias.name}"
+            elif isinstance(node, ast.ImportFrom) and node.module:
+                assert not _forbidden(node.module), f"{path}: from {node.module}"
+            elif isinstance(node, ast.Call):
+                func = node.func
+                if isinstance(func, ast.Attribute) and func.attr == "replace":
+                    assert not (isinstance(func.value, ast.Name) and func.value.id == "os"), (
+                        f"{path}: os.replace proibido (escrita não atômica com sobrescrita)"
+                    )
+                if isinstance(func, ast.Attribute) and func.attr in {"run", "Popen", "call"}:
+                    for argument in node.args:
+                        if isinstance(argument, ast.Constant) and isinstance(argument.value, str):
+                            assert "systemctl" not in argument.value
+                            assert "crontab" not in argument.value
+                if (
+                    isinstance(func, ast.Attribute)
+                    and isinstance(func.value, ast.Name)
+                    and (func.value.id, func.attr) in FORBIDDEN_ATTRIBUTES
+                ):
+                    raise AssertionError(f"{path}: chamada de rede proibida {func.attr}")
+
+
+def test_no_timer_or_service_units_are_shipped() -> None:
+    units = [
+        path
+        for path in PROJECT_ROOT.rglob("*")
+        if path.suffix in {".service", ".timer"} and ".venv" not in path.parts
+    ]
+    assert units == []
+
+
+def test_frozen_config_hash_is_unchanged(config_path: Path) -> None:
+    assert file_sha256(config_path) == EXPECTED_CONFIG_SHA256

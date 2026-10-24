@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Sistema Quantitativo de Swing Trade V9 - M0 guardrails, ledger e testes offline"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+  "polars==1.44.2",
   "pydantic>=2.13,<3",
   "PyYAML>=6.0,<7",
 ]
@@ -11,10 +12,14 @@ dependencies = [
 [dependency-groups]
 dev = [
   "mypy>=1.14,<2",
+  "pandas-market-calendars==5.5.0",
   "pytest>=8.3,<9",
   "ruff>=0.9,<1",
   "types-PyYAML>=6.0",
 ]
+
+[project.scripts]
+swingtrade = "swingtrade.cli:main"
 
 [build-system]
 requires = ["hatchling"]

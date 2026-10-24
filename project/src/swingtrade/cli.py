@@ -7,15 +7,26 @@ import json
 import sqlite3
 import sys
 from collections.abc import Sequence
+from datetime import date
 from pathlib import Path
 
 from swingtrade import __version__
 from swingtrade.config import load_config
 from swingtrade.config.errors import ConfigError
 from swingtrade.core.lock import InstanceLock, InstanceLockError
-from swingtrade.core.time import utc_now
+from swingtrade.core.time import parse_iso_utc, utc_now
+from swingtrade.data.calendar import (
+    CALENDAR_END,
+    CALENDAR_START,
+    CalendarError,
+    TradingCalendar,
+    verify_calendar_artifact,
+)
+from swingtrade.schedule.steps import plan_payload, plan_session
 from swingtrade.storage.csv_io import CsvContractError, export_all
 from swingtrade.storage.ledger import LedgerError, record_db_initialized
+from swingtrade.storage.manifest import ManifestError, load_manifest
+from swingtrade.storage.parquet import ParquetError, partition_dir, verify_partition
 from swingtrade.storage.sqlite import SchemaError, init_db
 
 
@@ -43,6 +54,21 @@ def build_parser() -> argparse.ArgumentParser:
     export = subparsers.add_parser("export-csv", help="exporta o ledger para CSV")
     export.add_argument("--db", required=True)
     export.add_argument("--out-dir", required=True)
+
+    calendar = subparsers.add_parser("calendar-check", help="valida o artefato do calendário NYSE")
+    calendar.add_argument("--start", default=None)
+    calendar.add_argument("--end", default=None)
+
+    schedule = subparsers.add_parser(
+        "schedule-plan", help="mostra o plano da sessão sem executar nada"
+    )
+    schedule.add_argument("--date", required=True)
+    schedule.add_argument("--now", default=None)
+
+    datasets = subparsers.add_parser(
+        "datasets-verify", help="verifica manifestos e partições Parquet"
+    )
+    datasets.add_argument("--root", required=True)
 
     return parser
 
@@ -117,6 +143,76 @@ def _cmd_export_csv(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_datasets_verify(args: argparse.Namespace) -> int:
+    root = Path(args.root)
+    if not root.is_dir():
+        raise CliError("ROOT_NOT_FOUND", "diretório de dados inexistente")
+    verified: list[dict[str, str]] = []
+    for path in sorted(root.glob("*/_manifests/*.json")):
+        manifest = load_manifest(path)
+        if manifest.dataset != path.parent.parent.name:
+            raise CliError("MANIFEST_DATASET_MISMATCH", "manifesto fora do dataset declarado")
+        partition = (
+            partition_dir(root, manifest.dataset, manifest.schema_version, manifest.partition_key)
+            / manifest.file_name
+        )
+        verify_partition(
+            partition,
+            dataset=manifest.dataset,
+            schema_version=manifest.schema_version,
+            partition_key=manifest.partition_key,
+            expected_content_hash=manifest.content_hash,
+            expected_file_sha256=manifest.file_sha256,
+        )
+        verified.append({"dataset": manifest.dataset, "manifest_id": manifest.manifest_id})
+    _print({"status": "OK", "manifests": len(verified), "items": verified})
+    return 0
+
+
+def _cmd_calendar_check(args: argparse.Namespace) -> int:
+    meta = verify_calendar_artifact()
+    calendar = TradingCalendar.load()
+    start = date.fromisoformat(args.start) if args.start else CALENDAR_START
+    end = date.fromisoformat(args.end) if args.end else CALENDAR_END
+    sessions = calendar.sessions_between(start, end)
+    early = [session for session in sessions if session.early_close]
+    last = sessions[-1].session_date.isoformat() if sessions else None
+    _print(
+        {
+            "status": "OK",
+            "start": start.isoformat(),
+            "end": end.isoformat(),
+            "sessions": len(sessions),
+            "early_closes": len(early),
+            "last_session": last,
+            "schedule_sha256": meta["files"]["nyse_schedule.csv"]["sha256"],
+            "parity_role": "CONSISTENCY_NOT_INDEPENDENT",
+        }
+    )
+    return 0
+
+
+def _cmd_schedule_plan(args: argparse.Namespace) -> int:
+    calendar = TradingCalendar.load()
+    session_date = date.fromisoformat(args.date)
+    plan = plan_session(calendar, session_date)
+    steps = plan_payload(plan)
+    payload: dict[str, object] = {
+        "status": "OK",
+        "session_date": session_date.isoformat(),
+        "is_session": calendar.is_session(session_date),
+        "executed": False,
+        "steps": steps,
+    }
+    if args.now:
+        now = parse_iso_utc(args.now)
+        payload["now"] = now.isoformat()
+        for entry, item in zip(plan, steps, strict=True):
+            item["decision"] = str(entry.decide(now))
+    _print(payload)
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -125,6 +221,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         "init-db": _cmd_init_db,
         "check-lock": _cmd_check_lock,
         "export-csv": _cmd_export_csv,
+        "calendar-check": _cmd_calendar_check,
+        "schedule-plan": _cmd_schedule_plan,
+        "datasets-verify": _cmd_datasets_verify,
     }
     try:
         return handlers[args.command](args)
@@ -134,6 +233,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         SchemaError,
         CsvContractError,
         InstanceLockError,
+        CalendarError,
+        ManifestError,
+        ParquetError,
         CliError,
     ) as exc:
         code = getattr(exc, "code", "CLI_ERROR")

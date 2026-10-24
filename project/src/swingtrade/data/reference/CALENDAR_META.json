@@ -1,0 +1,55 @@
+{
+  "artifact": "nyse_schedule",
+  "counts": {
+    "early_closes": 34,
+    "knowledge_facts": 36,
+    "sessions": 4021
+  },
+  "exchange": "NYSE",
+  "files": {
+    "nyse_calendar_knowledge.csv": {
+      "bytes": 7263,
+      "sha256": "bfd784be7eec70260166938100c22746f2b8b495c73c77621674fc9abd7ed218"
+    },
+    "nyse_schedule.csv": {
+      "bytes": 116617,
+      "sha256": "0c92b4d938cd74a689105100aead4454f62f8f7e07107f01ed60750e45564d71"
+    }
+  },
+  "generated_at": "2026-10-24T22:07:39.256321Z",
+  "generator": {
+    "exchange_calendars": "4.13.2",
+    "pandas": "3.1.0",
+    "pandas_market_calendars": "5.5.0",
+    "python": "3.12.14",
+    "script": "scripts/build_nyse_calendar.py"
+  },
+  "horizon": {
+    "end": "2030-12-31",
+    "start": "2015-01-01"
+  },
+  "limitations": [
+    "Paridade com o gerador e consistencia, nao validacao independente.",
+    "Fechamentos extraordinarios tem evidencia LIBRARY_DATA, sem URL primaria coletada.",
+    "Early closes nao possuem announced_at primario; available_at usa snapshot_observed_at.",
+    "Horizonte verificado 2015-01-01..2030-12-31; fora dele o runtime falha fechado."
+  ],
+  "references": [
+    {
+      "independence": "NOT_INDEPENDENT",
+      "kind": "ORACLE_LIBRARY",
+      "name": "pandas_market_calendars",
+      "role": "generator",
+      "version": "5.5.0"
+    },
+    {
+      "kind": "OFFICIAL_CALENDAR",
+      "limitation": "Cross-check oficial pendente; nao registrar como validacao independente.",
+      "name": "NYSE holidays and trading hours",
+      "role": "reference_crosscheck",
+      "status": "NOT_FETCHED",
+      "url": "https://www.nyse.com/markets/hours-calendars"
+    }
+  ],
+  "timezone": "America/New_York"
+}

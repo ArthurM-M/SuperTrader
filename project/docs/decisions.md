@@ -129,3 +129,101 @@ A contagem definitiva de `N` não foi implementada no M0. Permanecem as ambiguid
 
 - **B-016 N do DSR — BLOCKING para M4:** não implementar contagem normativa sem resolver D-026; não é bloqueio do M0.
 
+## M1 — decisões aprovadas e estado de implementação (24/10/2026)
+
+As decisões abaixo foram aprovadas pelo proprietário antes da implementação de M1-A.
+`M1-B` permanece `NOT_STARTED` e depende de aprovação item a item em
+[`M1B_ORACLE_PREFLIGHT.md`](M1B_ORACLE_PREFLIGHT.md).
+
+### D-027 — Dependências do M1 — APPROVED
+
+`polars==1.44.2` (runtime, Parquet) e `pandas-market-calendars==5.5.0` (dev, pinada,
+usada apenas por `scripts/build_nyse_calendar.py`). `uv sync` com rede executado uma vez;
+o runtime não importa `pandas`.
+
+### D-028 — Calendário operacional × conhecimento — APPROVED
+
+Duas visões separadas: `TradingCalendar` (sessões, early close, offsets, horizonte
+fechado 2015-01-01..2030-12-31) e `CalendarKnowledge` (o que podia ser sabido e quando).
+Nenhuma data de disponibilidade é inventada: fechamentos extraordinários sem URL primária
+ficam com `availability_evidence = LIBRARY_DATA` e `announced_at = null`. O teste de
+paridade é rotulado `CONSISTENCY_NOT_INDEPENDENT`; o cross-check oficial está
+`NOT_FETCHED`, registrado como limitação em `CALENDAR_META.json`.
+
+### D-029 — Schema v2 e `dataset_publications` — APPROVED
+
+`PRAGMA user_version = 2` com `sequences` (única tabela mutável, contador), 
+`dataset_publications`, `ingest_ledger`, `instruments`, `instrument_aliases`,
+`symbol_history`, `instrument_links` e `schedule_transitions`, todas append-only por
+triggers. Cadeia única por dataset (uma raiz, um filho por pai), verificação de
+manifesto-pai = head e anti-bifurcação. Migração v1→v2 atômica, testada com rollback.
+
+### D-030 — Parquet write-once — APPROVED
+
+Publicação por `os.link` no-clobber (nunca `os.replace`), `fsync` de arquivo e diretório;
+em `EEXIST` valida-se a integridade pelo hash registrado no manifesto **e** a equivalência
+lógica (schema, partição, conteúdo), sem exigir `file_sha256` idêntico. Manifestos têm
+`manifest_id` com o dataset no nome e são gravados no diretório do próprio dataset.
+
+### D-031 — Registry mestre de identidade — APPROVED
+
+SQLite transacional para instrumentos, aliases, histórico de símbolo e links; Parquet só
+para séries. `instrument_id` é surrogate opaco, persistido e imutável. Apenas
+`SAME_ENTITY` com `evidence_ref` unifica identidade; `SUCCESSOR_OF` liga dois
+instrumentos distintos e nunca funde IDs. Não há merge entre fontes por coincidência de
+ticker; aliases fracos são únicos por `(source, symbol, effective_session)` e
+idempotentes em reimportação.
+
+### D-032 — Âncoras do scheduler — APPROVED
+
+Âncoras como constantes que citam a SPEC §9.4; `config.yaml` permanece inalterado. O
+relatório diário é elegível em `close + 15 min` e tem prazo absoluto `close + 45 min`; a
+tolerância não altera janelas de negociação nem autoriza execução retroativa. Prazos fixos
+em ET são limitados pelo fechamento oficial (early close).
+
+### D-033 — M1-B é gate documental — APPROVED
+
+Nenhum recurso Oracle é criado antes da aprovação de região, rede, elegibilidade
+Always Free e custo exibido na Console. Se não houver capacidade gratuita, registrar
+`BLOCKED` sem upgrade pago e preservar `M1-A` validado.
+
+### D-034 — Fronteira `swingtrade.schedule` — APPROVED
+
+Novo pacote pequeno para planejamento, ledger e execução única; sem timers, threads ou
+polling no M1.
+
+### D-035 — PIT: identidade de versão e seleção — APPROVED
+
+`version_key` usa `source_version_id` quando a fonte é autoritativa (mesma identidade com
+payload divergente → `SOURCE_VERSION_PAYLOAD_CONFLICT`); sem isso, exige evidência de
+snapshot/temporal (`VERSION_IDENTITY_INSUFFICIENT` caso contrário). `known_as_of` filtra
+disponibilidade e falha por `AMBIGUOUS_VERSION` em conflito de mesma disponibilidade.
+`effective_as_of` aplica conhecimento → efetividade → cancelamentos **antes** de escolher
+a versão efetiva mais recente, preservando o valor vigente quando a revisão futura ainda
+não é efetiva; sem candidatos → `NOT_EFFECTIVE`. `available_at` é monotônico por chave
+lógica (`AVAILABILITY_NONMONOTONIC`). Publicação: reserva durável de sequências (lacunas
+permitidas), gravação de arquivos e commit atômico de `dataset_publications` +
+`ingest_ledger`.
+
+### D-036 — Scheduler idempotente — APPROVED
+
+Uma única reivindicação e um único estado terminal por `(sessão, etapa)`; tentativas com
+`attempt_no` e desfecho mutuamente exclusivo. Três tentativas totais com intervalos
+sucessivos de 60s e 300s (`t0`, `t0+60s`, `t0+360s`), sempre dentro da janela. Claim sem
+desfecho vira `ABANDONED` no reinício e nunca reexecuta; janela perdida é
+`MISSED_WINDOW` sem catch-up.
+
+### D-037 — Ações corporativas simultâneas — APPROVED
+
+Um split e um dividendo podem coexistir quando normalizados para a mesma base (fórmula da
+SPEC §2.5 inalterada). Qualquer outra combinação simultânea torna o ticker inelegível
+(`CORPORATE_ACTION_CONFLICT`) até existir regra normativa explícita.
+
+### Estado do M1 em 24/10/2026
+
+- `M1-A`: implementado e validado localmente; evidências em
+  [`reports/M1_EVIDENCE.md`](../reports/M1_EVIDENCE.md). Aceite formal ainda **pendente**
+  de revisão do proprietário.
+- `M1-B`: `NOT_STARTED`; nenhum recurso criado, nenhum custo incorrido.
+- `B-011 OCI Free capacity`: permanece `BLOCKING` para deploy.
+

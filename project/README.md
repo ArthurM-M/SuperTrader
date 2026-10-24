@@ -2,7 +2,10 @@
 
 **Objetivo:** operar campanhas agendadas de paper trading via Alpaca, colher evidências operacionais e pesquisar uma estratégia quantitativa sem assumir rentabilidade. Runtime planejado na Oracle Cloud Always Free e custo recorrente inicial de US$ 0. A V9 não possui caminho `live`.
 
-> Este pacote contém especificações, configuração e runbooks; não contém ainda o motor Python executável. Implementar um milestone por vez, seguindo `VIBECODING_GUIDE.md`.
+> Este pacote contém especificações, configuração e runbooks. M0 (guardrails, config,
+> ledger) e M1-A (PIT, Parquet, calendário, scheduler idempotente) estão implementados;
+> M1-B (host Oracle) permanece bloqueado até aprovação do proprietário. Implementar um
+> milestone por vez, seguindo `VIBECODING_GUIDE.md`.
 
 ## Comece aqui
 
@@ -31,7 +34,7 @@
 
 ## Ordem de trabalho
 
-- M0–M1: guardrails, armazenamento, contratos PIT, calendário e host OCI mínimo; timers desligados.
+- M0–M1: guardrails, armazenamento, contratos PIT, calendário e host OCI mínimo; timers desligados. M1-A está implementado; M1-B depende de aprovação em `docs/M1B_ORACLE_PREFLIGHT.md`.
 - M2a: Alpaca Paper somente leitura; M2b: uma ordem limitada controlada e cancelamento, com autorização independente.
 - M2c: auditoria de dados gratuitos e preflight de quotas. IEX não é SIP; sem fonte de liquidez auditada, estratégia permanece em `shadow`.
 - M3: matemática de referência e harness placebo OU; teste oficial bloqueado até aprovação D-021.
