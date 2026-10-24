@@ -18,9 +18,9 @@ SHA-256 dos arquivos entregues; o próprio manifesto é excluído para evitar au
 | `VALIDATION_SPEC.md` | 21049 | `38725a3b8e125628f203414fb4e505cfa746a0616caaa16408604c675e98dced` |
 | `VIBECODING_GUIDE.md` | 19036 | `c4638434f2d6c256e8115c3c06fc191f4e9e0c375b5c043de3240997a401b11d` |
 | `config.yaml` | 11941 | `f55a798656b1d327669f4345e987f7e341c518d0b65db6a6fd0c58ba09bc743a` |
-| `docs/CHANGELOG.md` | 5874 | `323a34c4ece74e2deb0c497efe259e219aab2e6039155de2ab1de9fbfbe3f459` |
+| `docs/CHANGELOG.md` | 6340 | `4f40c4d7103b27d3e0d21bded42a9dac3b053a54a1729253f1fbaf6c2ea99556` |
 | `docs/DATA_SOURCE_AUDIT.md` | 8887 | `da11cdbe241af18f08ac3fa550d48177d0b8e91011bb55125af668d15ede76a8` |
-| `docs/decisions.md` | 15165 | `2598f5bcdc215091209d80d9e71d9f6063594363c0268554094aa8aefebb511e` |
+| `docs/decisions.md` | 15426 | `5b50999f826128ec381e27b4a8c8c8a8692e5b6757d7c8edbb018f106cdd8460` |
 | `pyproject.toml` | 1002 | `698922d4e43658bf629bb4ad6f96348429032e8c33b776ea184d0ddef3d1119b` |
 | `src/swingtrade/__init__.py` | 275 | `aea46f3a0a867fb4de7e440409455f482f316ebd7188dd50ddf6cc85212a13cc` |
 | `src/swingtrade/cli.py` | 4967 | `9c411e7a475d525dc24059f2d14bb6f881d9a802258a0061f8bd780552c80a4b` |

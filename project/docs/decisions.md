@@ -106,9 +106,9 @@ V9 adiciona cenários de gap de -10%, -20% e -30% por posição, por setor e sim
 
 Cada provedor tem contabilidade persistente de símbolos únicos/mês, requisições/hora e dia, bytes/mês, erros e data da verificação de plano. Nenhum job em lote inicia com limites não verificados ou se exceder a margem configurada de 10%. É proibido rotacionar contas/chaves para contornar limites. O ledger de quotas registra uso, não transforma cota pública em garantia de acesso.
 
-### D-025 — Escolhas de implementação do M0 — PENDENTE DE ACEITE DO PROPRIETÁRIO (24/10/2026)
+### D-025 — Escolhas de implementação do M0 — APPROVED (24/10/2026)
 
-O M0 foi implementado conforme o plano v3 aprovado. Registro técnico para aceite:
+O M0 foi implementado conforme o plano v3 aprovado e aceito formalmente pelo proprietário em 24/10/2026. Registro técnico:
 
 - pacote `swingtrade` em `src/`, Python 3.12.14, `pyproject.toml`, `uv.lock` e testes offline; nenhum serviço externo ou credencial foi usado.
 - schema Pydantic estrito (`extra="forbid"`) sobre `config.yaml`; live, host não-paper, orçamento não zero, fallback pago e IEX como SIP são invariantes permanentes. `campaign_enabled`/`strategy_orders_enabled` são booleanos válidos no schema; o perfil `M0_GUARDRAILS` os recusa, sem invalidar o schema para o M7.
@@ -120,6 +120,8 @@ O M0 foi implementado conforme o plano v3 aprovado. Registro técnico para aceit
 - invariantes de segurança: `ORDER_CAPABLE_MODULES` vazio no M0; AST exige `require_paper_execution` antes de métodos mutantes do SDK em módulos autorizados; hosts live e `TradingClient` sem `paper=True` bloqueados; teste com socket local comprova ausência de egresso.
 - CLI apenas `validate-config`, `init-db`, `check-lock` e `export-csv`, sem comandos de ordem.
 - evidência local: 172 testes passando, `ruff` e `mypy` sem erros; `config.yaml` não foi alterado (SHA-256 `f55a7986...`).
+
+**Aceite formal:** M0-01..M0-13 `PASS`; M0-14 `DEFERRED` (N do DSR no M4); D-026/B-016 permanecem `BLOCKING` para o M4 e não bloqueiam o M0. Este fechamento é exclusivamente documental; nenhum código funcional ou configuração foi alterado.
 
 ### D-026 — Política de N do DSR — BLOCKING para M4; fora do M0
 

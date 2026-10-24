@@ -12,6 +12,12 @@
 - Evidência local: 172 testes offline passando; `ruff format --check`, `ruff check` e `mypy` sem erros; `config.yaml` inalterado.
 - Contagem normativa de N do DSR permanece fora do M0 e bloqueada para o M4 (D-026/B-016).
 
+## Aceite formal do M0 (24/10/2026)
+
+- Proprietário aceitou M0-01..M0-13 como `PASS` e M0-14 como `DEFERRED`, com a definição de N do DSR bloqueada para o M4.
+- D-025 promovida a `APPROVED`; D-026/B-016 mantidas `BLOCKING` para o M4, sem bloquear o M0.
+- Fechamento exclusivamente documental: nenhum código funcional ou configuração alterado. Testes e verificações reexecutados após a atualização; 172 testes offline passando, `ruff` e `mypy` sem erros.
+
 ## V9 — 24/10/2026
 
 - Criou proteção executável prevista para quota: preflight de demanda, ledger persistente, margem de 10%, interrupção em `PROVIDER_QUOTA_BLOCKED` e proibição explícita de rotacionar contas para contornar limites. Cache incremental não altera o limite de símbolos únicos.
