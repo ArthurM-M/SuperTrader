@@ -1,0 +1,108 @@
+# Decisões e bloqueios — V9
+
+**Estado:** `APPROVED` é normativo. `PENDING/BLOCKING` continua bloqueado até evidência e aprovação humana; o agente não pode preencher lacunas por suposição.
+
+## Decisões vigentes
+
+### D-001 — Orçamento recorrente zero — APPROVED
+Dados, runtime, APIs, notificações e hospedagem: USD 0. OCI somente com recursos Always Free elegíveis. API de desenvolvimento do Cline é separada e pode cobrar tokens.
+
+### D-002 — Veto LLM fora do runtime V9 — APPROVED
+Sem cliente, prompts ou chamadas de IA na stack executável. Reintrodução exige nova versão e aprovação.
+
+### D-003 — Somente backtest/paper — APPROVED
+Schema permite `backtest`/`paper`. Não existe caminho live; G3 inativo. Adaptador Alpaca usa `paper=True` e host fixo paper.
+
+### D-004 — Régua congelada — PRESERVADA
+A saída após D usa `s_entry`, `sigma_eq0` e cauda `(epsilon_fech,D - epsilon_intra,D)` com coeficientes estimados até D−1. Equivalência com estado cumulativo explícito é obrigatória.
+
+### D-005 — ADF MacKinnon — PRESERVADA; teste pendente
+`adfuller(maxlag=0, regression='c', autolag=None)`, `p<=0.10`. Vetorização somente após equivalência T=50/60/70; caso contrário manter referência ou bloquear aceite.
+
+### D-006 — BAR_PROXY — PRESERVADA para exploração
+Somente dados pós-submissão, trade-through estrito, fill ao limite, participação limitada, fills parciais e cancelamento do restante. Nunca aprova `PASS` pleno.
+
+### D-007 — Atribuição de P&L — CORRIGIDA
+Separar `epsilon_prequential` de `e_attr`. Preço-only: `M+S+A_price=R_log_price`; dividendos: `D_log=R_log_bruto-R_log_price`, logo `M+S+A_price+D_log=R_log_bruto`. Reconciliação monetária é testada separadamente com cashflows efetivos.
+
+### D-008 — Sensibilidade/DSR — PRESERVADA
+S0–S8, `window_long=2*window_short`, hipóteses deduplicadas por parâmetros/regras/código semântico/dados/custo/fill. SQLite é o ledger canônico; CSV é exportação. `BUGFIX` só não conta se a decisão provar que não mudou semântica.
+
+### D-009 — Lockbox — SPEC/VALIDATION prevalecem
+Janela: **2025-07-01 a 2026-10-23**, conforme SPEC/VALIDATION/config; decisão antiga com 2025-11-01 foi substituída. A janela já terminou, mas independência é **UNVERIFIED**. Auditar commits/relatórios/decisões sem consultar resultados. Se influenciou decisões antes do freeze, marcar `LOCKBOX_CONTAMINATED` e não alegar holdout independente. Nova janela forward exige versão/hypótese e aprovação.
+
+### D-010 — Bootstrap — PRESERVADA
+Moving-block bootstrap 10.000 repetições, seed 42, blocos 10/20/40; regras em `VALIDATION_SPEC.md`.
+
+### D-011 — Taxa livre de risco — PRESERVADA; auditoria pendente
+`DTB3`: `d=DTB3/100`; `y=365*d/(360-91*d)`; accrual normativo `r_f=(1+y_obs)^(Δ/365)-1`, conforme VALIDATION_SPEC §4. `config.yaml` declara `effective_annual_compounding_actual_365`. Verificar unidade, publicação, feriados/fins de semana, staleness e cross-check DGS3MO sem substituição silenciosa; o teste deve falhar se qualquer arquivo usar outra fórmula.
+
+### D-012 — Oracle Always Free — APPROVED com restrições
+Hospedagem somente em recursos explicitamente Always Free na região home. Conferir cota e disponibilidade. Não habilitar upgrade Pay As You Go nem solucionar falta de capacidade com recurso pago.
+
+### D-013 — Paper contínuo — APPROVED
+Objetivo de operação: campanhas agendadas e coleta persistente de métricas. Scheduler dorme fora das janelas. Paper pode ser autorizado sem G1 `PASS` para evidência operacional; não prova rentabilidade.
+
+### D-014 — Credenciais Alpaca paper — APPROVED com checkpoint
+Usuário seleciona Paper, alinha o saldo a US$900 ou aprova alteração, e coloca chaves diretamente no servidor em arquivo protegido. Não compartilhar com chat/Cline/Git. Primeiro read-only; ordem/cancelamento é autorização separada.
+
+### D-015 — IEX vs SIP — APPROVED
+Feed IEX de conta Paper Only é válido para observação operacional se preflight passar, mas não é SIP nem satisfaz automaticamente `FORMAL`/`QUOTE_TRADE`. Se fonte grátis não cumprir requisitos, `EXPLORATORY`/`INCONCLUSIVE`.
+
+### D-016 — Arquitetura/ledger — APPROVED
+Monólito modular; SQLite para estado operacional, eventos, campanhas e trials; Parquet para séries/snapshots; CSV para exportação. Sem IA runtime, fila distribuída ou framework multiprovedor na V9.
+
+### D-017 — Participation cap de QUOTE_TRADE — HIPÓTESE EXPLÍCITA
+`config.yaml` define `backtest.quote_trade.participation_cap=0.05`. Como a SPEC previa participation cap sem valor completo para QUOTE_TRADE, esse valor é uma hipótese V8 versionada, não inferência. Deve ser pré-registrado/aprovado antes de qualquer run `official`/FORMAL e não ajustado após olhar OOS.
+
+## Bloqueios de evidência
+
+- **B-001 Quotes/trades históricos e fill — BLOCKING para PASS:** cobertura grátis incluindo deslistados não comprovada.
+- **B-002 Constituintes/GICS PIT — BLOCKING para FORMAL:** fonte/hash/licença/anúncios aguardam auditoria.
+- **B-003 Earnings PIT — BLOCKING para FORMAL:** histórico retrospectivo só EXPLORATORY.
+- **B-004 API/feed/cotas/licenças — BLOCKING para integração:** conferir conta/plano/endpoints atuais e limites IEX.
+- **B-005 Fractional `limit/day` — BLOCKING para M2b:** testar em paper; sem fallback market silencioso.
+- **B-006 Hipótese OU — BLOCKING para conclusão científica:** placebos contra random walks/resíduos independentes e processos OU conhecidos.
+- **B-007 ADF — BLOCKING para aceite M3:** equivalência Statsmodels ainda não executada no software.
+- **B-008 DTB3/vintage — BLOCKING para gate:** testar conversão, publicação, feriados e accrual.
+- **B-009 Lockbox — BLOCKING para independência:** auditoria de contaminação antes de consulta; se usado previamente, não é holdout independente.
+- **B-010 Schema UI — BLOCKING para tela sem fonte persistida:** mapear campo→origem→timestamp antes da implementação.
+- **B-011 OCI Free capacity — BLOCKING para deploy:** confirmar forma Always Free na região home.
+- **B-012 Saldo paper — BLOCKING para M2b:** confirmar saldo e alinhar ao `risk.initial_cash_usd`.
+- **B-014 Quota ledger/preflight — BLOCKING para backfill em lote:** implementar contabilidade persistente e testar bloqueios por limite/margem antes de autorizar uso de Tiingo.
+- **B-015 Backup/restore verificável — BLOCKING para M7:** provar backup externo, hash, restauração isolada e reconciliação após recuperação.
+- **B-013 Volume de liquidez gratuito — BLOCKING até M2c:** Tiingo EOD Composite é candidato de US$0 para uso `EXPLORATORY`, sujeito à comprovação do campo/cobertura/limites/licença; não é automaticamente SIP. Se falhar, manter `shadow`; nunca usar IEX como substituto.
+
+### D-018 — Volume IEX, volume composto e liquidez — APPROVED com gate humano
+
+O limiar de dólar-volume permanece US$50M. Em `FORMAL`, exige `volume_sip` auditado. Em campanha paper `EXPLORATORY`, o campo `volume` do Tiingo EOD Composite pode ser usado apenas após M2c confirmar acesso gratuito, licenciamento para uso pessoal interno, quota, cobertura, timestamp/disponibilidade e semântica do campo, e o proprietário aprovar. O log/manifesto deve identificar `source=tiingo_eod_composite`, `quality=EXPLORATORY`; nunca rotular como SIP. A ativação exige `paper.allow_exploratory_composite_volume=true`, mudança versionada e hash de hipótese/dados. `volume_iex` nunca substitui automaticamente o campo.
+
+Toda hipótese/parâmetro/feature/custo/fill novo gera trial antes de leitura OOS. Não transformar limitações em presunção de dados válidos.
+
+
+### D-019 — Oracle Free: reclaim e backup — APPROVED com checkpoint M6
+
+A disponibilidade da VM não é garantida. Não gerar carga artificial para evitar reclaim. Antes de M7, configurar backup privado externo somente dentro de limites Always Free verificados; usar backup consistente do SQLite, hashes, versões, retenção limitada e IAM de menor privilégio. Não incluir segredos nem dados cuja licença não permita backup. O teste de restauração mede duração real (RTO observado) e idade do último backup (RPO observado); não prometer restauração em 15 minutos ou disponibilidade imediata da região. Falha de upload, integridade ou restauração bloqueia ordens da estratégia. Depois de recuperar a VM, reconciliar ordens/posições/fills com Alpaca antes de reativar timers. Sessão perdida vira `MISSED_WINDOW`, sem catch-up.
+
+### D-020 — Cotas de Tiingo vs universo — BLOCKING até M2c
+
+A página pública de preços consultada em 24/10/2026 indica para Starter individual: 500 símbolos únicos/mês, 50 req/h, 1.000/dia e 1 GB/mês, com licença `Internal Use Only`; M2c deve revalidar conta, termos e quotas antes do uso. Preflight conta demanda por mês e exige margem inicial de 10% abaixo do limite verificado. Cache incremental reduz chamadas/bytes, mas não resolve excesso de símbolos únicos. Nunca reduzir universo, alterar o limite de US$50M, usar volume IEX como substituto ou rotacionar contas para evadir quotas. Se não houver cobertura gratuita suficiente, ordens da estratégia permanecem `shadow`/bloqueadas; M2a/M2b continuam possíveis como testes isolados.
+
+
+### D-021 — Placebo sintético da hipótese OU — PROTOCOLO V9 PROPOSTO; BLOCKING até aprovação humana
+
+A métrica primária é a proporção de trajetórias nulas independentes cuja última janela válida é classificada como estado OU elegível pelo detector univariado AR(1)/ADF/meia-vida/R²/verificações numéricas; não exige o threshold de entrada de trade. Cenários nulos: (N1) passeio aleatório com inovações Gaussianas e (N2) passeio aleatório com inovações t(5) padronizadas. Cada cenário usa 1.000 trajetórias independentes de 252 sessões, seed base 21021 e uma única decisão pontuada na última janela válida. Critério proposto por cenário: limite superior unilateral Clopper–Pearson de 95% para taxa de falso aceite ≤5%; com n=1000, x≤38 atende, x≥39 falha. Estabilidade de betas e filtros que precisam de painel ativo/setor terão testes separados com fixtures sintéticas, sem entrar no denominador binomial primário. Controles positivos: processos OU de meia-vida 3, 7 e 15 sessões, com poder e frequência de entradas reportados. O proprietário ainda deve aprovar o limiar mínimo de poder dos controles positivos e congelar artefatos/versões/seed antes do run oficial. `config.yaml` mantém `registered=false` e `official_gate_enabled=false` até essa aprovação. Não confundir com placebo de seleção C11 nem alterar regras depois de observar OOS.
+
+
+### D-022 — Intercepto de `epsilon_intra` — PRESERVADO pela definição SPEC
+
+A fórmula normativa usa os mesmos coeficientes diários em `epsilon_fech` e `epsilon_intra`; `r0` cobre o intervalo desde o fechamento anterior até `P_ref` e contém o gap noturno. Portanto, a V9 aplica integralmente `alpha_asset,u` em `epsilon_intra`, sem escala por fração de sessão. Isso mantém a convenção consistente e cancela o intercepto em `tail_D`. Não afirmar que é um alpha intradiário uniforme; reportar `std(epsilon_intra)/std(epsilon_fech)` e diagnósticos de placebo. A regra fica congelada para não gerar escolha pós-OOS.
+
+### D-023 — Stress test de gaps — APPROVED como diagnóstico; sizing preservado
+
+V9 adiciona cenários de gap de -10%, -20% e -30% por posição, por setor e simultaneamente na carteira. Com peso individual de 25%, gap de -20% implica aproximadamente -5% do NAV para a posição isolada, antes de custos. `risk.max_weight_per_asset=0.25` é preservado na V9 para não mudar a hipótese sem decisão específica; o relatório não chama stop diário de proteção garantida. Se o proprietário desejar limite de impacto isolado de ~4% sob gap de 20%, o peso máximo seria 20%; essa mudança deve ser uma nova hipótese e requer backtests/regressões.
+
+### D-024 — Preflight e ledger de quotas — APPROVED
+
+Cada provedor tem contabilidade persistente de símbolos únicos/mês, requisições/hora e dia, bytes/mês, erros e data da verificação de plano. Nenhum job em lote inicia com limites não verificados ou se exceder a margem configurada de 10%. É proibido rotacionar contas/chaves para contornar limites. O ledger de quotas registra uso, não transforma cota pública em garantia de acesso.
+

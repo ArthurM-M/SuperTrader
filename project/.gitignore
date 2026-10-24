@@ -1,0 +1,33 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*paper.env
+secrets/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Runtime/personal/licensed data
+data/
+logs/
+cache/
+reports/generated/
+*.sqlite
+*.sqlite3
+*.db
+*.parquet
+*.duckdb
+*.log
+KILL
+HALT
+*.pid
+*.lock

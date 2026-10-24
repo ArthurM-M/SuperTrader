@@ -1,0 +1,304 @@
+app:
+  mode: "paper"                  # backtest | paper (live é rejeitado; §1.6)
+  live_enabled: false            # constante; true falha na validação
+  timezone: "America/New_York"
+  log_level: "INFO"
+  kill_file: "KILL"
+  halt_file: "HALT"
+  project_root: "."
+  single_instance_lock: "data/engine.lock"
+  scheduler_timezone: "America/New_York"
+  scheduler_idle: true # Sem polling de API fora das janelas
+
+broker:
+  provider: "alpaca"
+  paper_only: true
+  fixed_paper_endpoint: "https://paper-api.alpaca.markets" # Host fixo validado no código
+  trading_host_allowlist: ["paper-api.alpaca.markets"]
+  credentials_env_prefix: "ALPACA_PAPER_" # Somente chaves paper; nunca fornecidas ao Cline
+
+budget:
+  external_data_spend_usd: 0.0
+  cloud_spend_usd: 0.0 # OCI Always Free somente; nenhum recurso pago
+  cloud_provider: "oracle_cloud_always_free"
+  paid_fallback_allowed: false
+
+data:
+  start_date: "2016-01-01"
+  warmup_start_date: "2015-01-01"
+  parquet_dir: "data/parquet"
+  sqlite_db: "data/trade.db"
+  formal_research_requires_sip: true # Requisito FORMAL; não aplicar ao feed IEX do paper
+  paper_runtime_feed: "IEX" # Registrar origem/feed em cada observação
+  providers:
+    current_daily: "alpaca_basic"
+    research_daily: "tiingo_starter_optional"
+    paper_daily_volume: "tiingo_eod_composite_pending_audit"
+    current_intraday: "alpaca_basic_pending_feed_test"
+    historical_intraday: "alpaca_basic_pending_coverage_audit"
+    constituents_pit: "community_pending_audit"
+    gics_pit: "public_announcements_spdr_auxiliary_pending_audit"
+    earnings_future: "finnhub_free_if_available"
+    earnings_historical_pit: "retrospective_approx_exploratory_only"
+    market_cap_pit: "deferred_not_used"
+    vix: "fred_alfred_pending_vintage_audit"
+  max_quote_age_seconds: 5
+  max_data_retry_attempts: 3
+  data_ingest_deadline_seconds: 600
+  respect_provider_quotas: true
+  never_use_paid_fallback: true
+  quota_guard:
+    enabled: true
+    require_verified_provider_limits_for_bulk_jobs: true
+    preflight_before_backfill_or_campaign: true
+    monthly_symbol_limit_candidate: 500 # valor público de referência Tiingo; M2c precisa revalidar antes de uso
+    monthly_symbol_headroom_fraction: 0.10 # planejar no máximo 90% do limite confirmado
+    requests_per_hour_limit_candidate: 50
+    requests_per_day_limit_candidate: 1000
+    bandwidth_gb_per_month_limit_candidate: 1.0
+    provider_limits_verified: false # false bloqueia consultas em lote; M2c atualiza após evidência
+    persist_usage_ledger: true
+    incremental_cache: true
+    no_account_rotation: true
+    on_limit: "pause_provider_and_block_strategy_orders"
+
+universe:
+  benchmark: "SPY"
+  sector_etfs: ["XLK", "XLF", "XLE", "XLV", "XLY", "XLP", "XLI", "XLB", "XLU", "XLRE", "XLC"]
+  require_fractionable: true
+  min_constituent_bar_coverage: 0.95
+  min_delisted_bar_coverage: 0.90
+
+signal:
+  window_short: 60
+  window_long_mult: 2            # window_long = window_long_mult * window_short (também nas variantes)
+  entry_s: -1.25
+  entry_s_floor: -3.00           # guarda de outlier; independente do stop
+  exit_s: -0.50
+  stop_delta_s: 1.5              # stop de sinal = s_entry - stop_delta_s (régua congelada)
+  stop_loss_pct: 0.10
+  cooldown_sessions: 5
+  half_life_min: 3
+  half_life_max: 15
+  adf_pvalue_max: 0.10
+  r2_min: 0.30
+  beta_stability_sector_max: 0.30
+  beta_stability_spy_max: 0.35
+  shock_sigma_mult: 5.0
+  time_stop_mult: 2.0
+  time_stop_cap_sessions: 15
+
+filters:
+  min_price: 10.0
+  min_dollar_volume_20d: 50000000 # mesmo limite; fonte depende do modo/qualidade
+  earnings_blackout_enabled: true
+  earnings_lookback_sessions: 3
+  earnings_lookahead_mult: 2.0
+  vix_threshold_half: 30.0
+  vix_threshold_block: 40.0
+  vix_multiplier_half: 0.5
+  max_positions_total: 5
+  max_positions_per_sector: 2
+
+meta_model:
+  min_events_activation: 1500
+  min_effective_events_activation: 500
+  retrain_frequency_months: 6
+  objective: "binary"
+  learning_rate: 0.03
+  max_depth: 3
+  num_leaves: 7
+  min_child_samples: 100
+  n_estimators: 300
+  early_stopping_rounds: 20
+  subsample: 0.7
+  subsample_freq: 1
+  colsample_bytree: 0.7
+  margin_threshold: 0.05         # embargo: backtest.embargo_sessions; validação cronológica por fold (§6.3)
+  seed: 42
+  deterministic: true
+  num_threads: 1
+  histogram_mode: "col_wise"
+
+risk:
+  initial_cash_usd: 900.0
+  quarterly_contribution_usd: 0.0
+  use_settled_cash_only: true
+  vol_target_annual: 0.12
+  ewma_lambda: 0.94
+  ewma_initial_returns: 30
+  max_weight_per_asset: 0.25 # preservado; gap stress não é proteção nem stop residente
+  max_weight_per_sector: 0.40
+  max_gross_exposure: 1.00
+  min_entry_order_usd: 25.0
+  daily_loss_limit_pct: 0.02
+  dd_threshold_half_pct: 0.10
+  dd_recover_half_pct: 0.05
+  dd_threshold_halt_pct: 0.20
+  m_dd_half: 0.5
+  halt_min_resume_sessions: 20
+  halt_rebaseline_peak: true
+
+paper:
+  campaign_label: "operational_observation" # Não significa aprovação estatística
+  campaign_enabled: false # Ativar somente após aprovação humana
+  strategy_orders_enabled: false # Inicialmente sem submissão de ordens
+  require_validated_liquidity_data: true # Filtro volume_sip não pode ser inventado
+  allow_iex_volume_as_sip_proxy: false # Nunca tratar IEX como volume consolidado
+  allow_exploratory_composite_volume: false # Tiingo EOD composite só após M2c + aprovação humana
+  record_decisions_without_orders: true
+  collect_api_metrics: true
+  collect_execution_events: true
+  record_empty_cycles: true
+  daily_report: true
+  no_catch_up_orders: true # Nunca submeter ordens retroativamente
+
+backup:
+  provider: "oci_object_storage_always_free"
+  enabled: false # Habilitar somente em M6, após bucket/limites aprovados
+  bucket_name: "" # Nome não é segredo; vazio bloqueia campanha
+  max_storage_gb: 18.0 # margem abaixo da quota aplicável; monitorar consumo real
+  retention_days: 30
+  include_secrets: false
+  include_raw_market_data: false # só após auditoria de licença e necessidade
+  require_successful_backup_for_campaign: true
+  require_restore_test_before_campaign: true
+  on_failure: "disable_strategy_orders"
+
+execution:
+  buy_ask_factor: 1.001
+  sell_bid_factor: 0.999
+  qty_decimal_places: 4
+  signal_offset_min: 40
+  pipeline_offset_min: 22
+  order_offset_min: 15
+  emergency_exit_offset_min: 2
+  buy_cancel_after_close_min: 5
+  max_spread_pct: 0.005 # Rejeitar compra se spread relativo exceder 0,5%
+  max_midpoint_deviation_from_signal_pct: 0.03 # Rejeitar compra se midpoint divergir >3% de P_signal_ref
+  fractional_limit_integration_test_required: true
+  no_silent_market_fallback: true
+
+benchmark:
+  risk_matched_spy_vol_lookback_sessions: 60
+  risk_matched_spy_vol_target_annual: 0.12
+  risk_free:
+    series: "FRED:DTB3"
+    conversion: "discount_to_bey"   # d = DTB3/100; y = 365*d / (360 - bill_days*d)
+    bill_days: 91
+    accrual: "effective_annual_compounding_actual_365" # r_f=(1+y_obs)^(delta_days/365)-1
+    max_stale_sessions: 5
+    availability_lag_sessions: 1    # backtest usa observação com data <= D-1
+  strategy_vol_benchmark_lookback_sessions: 60   # benchmark B (diagnóstico)
+  risk_matched_spy_cash_return_source: "risk_free"
+  risk_matched_spy_rebalancing_costs_included: false # comparação conservadora; detalhada em VALIDATION_SPEC.md
+
+backtest:
+  # Sensibilidade gate: 9 variantes one-factor-at-a-time (baseline + 8); custos de 20 bps são estresse separado.
+  cost_base_bps_per_side: 10
+  cost_stress_bps_per_side: 20
+  train_months: 36
+  test_months: 6
+  periods:
+    dev_start: "2016-01-01"
+    dev_end: "2018-12-31"
+    oos_start: "2019-01-01"
+    oos_end: "2025-06-30"
+    lockbox_start: "2025-07-01"
+    lockbox_end: "2026-10-23"
+  enforce_period_guard: true       # carregador recusa leituras além do limite do run_type (§1.7)
+  embargo_sessions: 5
+  bootstrap_block_len: 20            # bloco primário
+  bootstrap_block_lens: [10, 20, 40] # estabilidade de sinal exigida pelo gate
+  bootstrap_resamples: 10000
+  bootstrap_seed: 42
+  dividend_withholding_pct: 0.30
+  required_fidelity_for_gate1_pass: "QUOTE_TRADE"
+  allow_bar_proxy_for_gate1_pass: false
+  allow_bar_proxy_for_pass_exploratory: true
+  quote_trade:
+    participation_cap: 0.05        # Hipótese explícita V9; requer aprovação antes de run FORMAL
+  bar_proxy:                        # regras de fill em VALIDATION_SPEC.md §2
+    participation_cap: 0.05
+    half_spread_bps: 5
+    require_trade_through: true
+    cost_base_bps_per_side: 20      # custo efetivo nas métricas principais quando fidelity=BAR_PROXY
+    cost_stress_bps_per_side: 30
+  sensitivity:                      # S0 = baseline; window_long = 2 * window_short em todas
+    variants:
+      S0: {}
+      S1: {entry_s: -1.00}
+      S2: {entry_s: -1.50}
+      S3: {exit_s: -0.25}
+      S4: {exit_s: -0.75}
+      S5: {stop_delta_s: 1.0}
+      S6: {stop_delta_s: 2.0}
+      S7: {window_short: 50}
+      S8: {window_short: 70}
+
+validation:
+  ou_placebo:
+    registered: false # somente true após revisão e aprovação explícita do proprietário em D-021
+    official_gate_enabled: false # nunca rodar avaliação oficial antes do pré-registro aprovado
+    seed: 21021
+    repetitions_per_null_scenario: 1000
+    series_length_sessions: 252
+    score_last_valid_decision_only: true # uma unidade independente por trajetória
+    null_scenarios: ["gaussian_random_walk", "random_walk_student_t5"]
+    false_acceptance_definition: "ou_model_admissibility_at_final_valid_window_before_entry_threshold"
+    confidence_method: "clopper_pearson_one_sided_95"
+    max_false_acceptance_rate: 0.05
+    max_false_acceptances_per_scenario: 38 # n=1000; limite superior unilateral exato <=5%
+    positive_ou_half_lives_sessions: [3, 7, 15]
+    positive_control_min_power: null # dono deve pré-registrar após decidir critério sem olhar OOS
+    require_positive_control_threshold_approval: true
+    report_full_path_session_rate_as_secondary: true
+  gap_stress:
+    shocks_pct: [0.10, 0.20, 0.30]
+    scope: ["single_position", "sector_correlated", "all_positions"]
+    report_nav_impact_before_costs: true
+    report_nav_impact_after_costs: true
+    alert_single_position_nav_impact_pct: 0.05 # alerta de cenário, não garantia nem bloqueio automático
+    diagnostic_only: true
+
+gates:
+  g1:
+    min_trades: 300
+    min_unique_entry_dates: 100
+    min_complete_oos_half_year_blocks: 10
+    min_sharpe: 0.70
+    max_drawdown: 0.25                  # sobre o pico histórico real, sem reset pós-HALT
+    min_positive_blocks_frac: 0.60      # exige ceil(frac * n_blocos); bloco positivo = retorno > 0
+    lower_bound_confidence_one_sided: 0.95
+    bootstrap_stability:
+      primary_block: 20
+      secondary_blocks: [10, 40]
+      min_secondary_pass: 1
+    require_risk_matched_spy_outperformance: true
+    min_sensitivity_pass_count: 8       # de sensitivity_variants_total (inteiros)
+    sensitivity_variants_total: 9
+    min_dsr: 0.95
+    dsr_trials_source: "sqlite:experiments:unique_hypothesis_hash"
+    stress_mean_contribution_positive: true
+    stress_total_oos_return_positive: true
+    selection_placebo:
+      permutations: 1000
+      max_p: 0.05
+      required_for: "PASS"              # apenas reportado no PASS_EXPLORATORY
+    require_data_quality: "FORMAL"      # para PASS pleno
+    require_fidelity: "QUOTE_TRADE"     # para PASS pleno
+    lockbox:
+      pass: "sign_coherence"
+      pass_exploratory: "not_accessed"
+    exploratory_pass:
+      allowed_data_quality: ["EXPLORATORY", "FORMAL"]
+      allowed_fidelity: ["BAR_PROXY", "QUOTE_TRADE"]
+      paper_campaign_requires_human_approval: true # nunca é ativação automática; nunca autoriza live
+  g2:
+    min_months: 3
+    min_trades: 30
+    min_on_time_rate: 0.99              # em ~63 sessões equivale a zero falhas
+    max_unresolved_reconciliation_errors: 0
+    promotes_to_real_capital: false
+  g3:
+    active: false # V9 não contém caminho live nem limiares de promoção
