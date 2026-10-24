@@ -219,11 +219,30 @@ Um split e um dividendo podem coexistir quando normalizados para a mesma base (f
 SPEC §2.5 inalterada). Qualquer outra combinação simultânea torna o ticker inelegível
 (`CORPORATE_ACTION_CONFLICT`) até existir regra normativa explícita.
 
-### Estado do M1 em 24/10/2026
+### D-038 — Aceite formal do M1-A — APPROVED (24/10/2026)
 
-- `M1-A`: implementado e validado localmente; evidências em
-  [`reports/M1_EVIDENCE.md`](../reports/M1_EVIDENCE.md). Aceite formal ainda **pendente**
-  de revisão do proprietário.
-- `M1-B`: `NOT_STARTED`; nenhum recurso criado, nenhum custo incorrido.
-- `B-011 OCI Free capacity`: permanece `BLOCKING` para deploy.
+O proprietário aprovou o projeto e encerrou as pendências de M1-A. Registro técnico:
+
+- `M1A-01..M1A-26` declarados **PASS** com teste permanente e resultado observado; matriz de
+  rastreabilidade em [`reports/M1_EVIDENCE.md`](../reports/M1_EVIDENCE.md) §1.
+- Correção funcional exigida pela auditoria: `effective_as_of` aplica `cancels_version_key` à
+  versão especificamente atingida, preservando consultas históricas anteriores ao conhecimento
+  do cancelamento, versões independentes e registros passados; referência inexistente,
+  auto-cancelamento, atravessar chave lógica ou versão `ACTIVE` declarando cancelamento falham
+  de forma explícita (`CANCEL_TARGET_UNKNOWN`, `CANCEL_TARGET_SELF`, `CANCEL_TARGET_MISMATCH`,
+  `CANCEL_STATUS_INCONSISTENT`). A mesma validação existe no caminho de escrita.
+- Seis pendências da auditoria encerradas com testes permanentes: ordenação por metadados
+  temporais com identificadores opacos (M1A-02), concorrência de publicação com processos
+  separados (M1A-05), domingos sem sessão sem registros (M1A-07), evidência de calendário `NONE`
+  falhando fechado (M1A-08), cancelamento direcionado (M1A-23) e cobertura transacional
+  multi-linha/FK/rollback/publicação vazia (M1A-26).
+- `prepare_publication([])` passa a falhar com `EMPTY_PUBLICATION` sem consumir sequência.
+- Evidência local: 310 testes offline; `ruff check`, `ruff format --check` e `mypy` sem erros;
+  `config.yaml` inalterado (`f55a7986…`).
+- Limitações preservadas: calendário sem conferência independente da NYSE
+  (`CONSISTENCY_NOT_INDEPENDENT`, cross-check `NOT_FETCHED`), fechamentos extraordinários com
+  evidência `LIBRARY_DATA`, nenhum dado de mercado real.
+- `M1-B`: permanece `NOT_STARTED`; nenhum recurso Oracle, credencial ou custo. `B-011 OCI Free
+  capacity` continua `BLOCKING` para deploy.
+- Nada de M2a/M2b/M2c foi iniciado; nenhum adaptador, ordem, timer ou serviço foi criado.
 

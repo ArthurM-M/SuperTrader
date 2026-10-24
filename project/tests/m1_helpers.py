@@ -32,8 +32,10 @@ def make_version(
     source: str = "synthetic",
     source_record_id: str = "rec-1",
     source_version_id: str | None = None,
+    revision_id: str | None = None,
     record_status: str = "ACTIVE",
     version_key: str | None = None,
+    cancels_version_key: str | None = None,
 ) -> LedgerVersion:
     key_hash = logical_key_hash(logical_key)
     return LedgerVersion(
@@ -49,7 +51,9 @@ def make_version(
         effective_session=effective_session,
         source_record_id=source_record_id,
         source_version_id=source_version_id,
+        revision_id=revision_id,
         record_status=record_status,
+        cancels_version_key=cancels_version_key,
     )
 
 

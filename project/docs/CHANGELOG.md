@@ -1,5 +1,19 @@
 # Changelog documental
 
+## Aceite formal do M1-A (24/10/2026)
+
+- Proprietário aprovou o projeto e encerrou as pendências de M1-A; `M1A-01..M1A-26` `PASS`
+  com teste permanente (matriz em `reports/M1_EVIDENCE.md`).
+- Correção funcional: `effective_as_of` aplica `cancels_version_key` à versão atingida,
+  preservando histórico, versões independentes e falhando de forma explícita em referência
+  inválida (D-038).
+- Seis pendências encerradas: ordenação por metadados temporais com IDs opacos, concorrência
+  de publicação com processos, domingos sem registros, evidência `NONE` falhando fechado,
+  cancelamento direcionado e cobertura transacional multi-linha/FK/rollback/publicação vazia.
+- `prepare_publication([])` → `EMPTY_PUBLICATION` sem consumir sequência.
+- Evidência: 310 testes offline; `ruff`, formatação e `mypy` limpos; `config.yaml` inalterado.
+- `M1-B` permanece `NOT_STARTED`; `B-011` continua `BLOCKING`; nenhum custo ou recurso.
+
 ## M1-A — implementação (24/10/2026)
 
 - Criou modelos point-in-time (`swingtrade.data.pit`) com `available_at` por versão,

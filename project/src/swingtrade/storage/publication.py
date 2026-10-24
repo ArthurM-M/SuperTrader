@@ -109,10 +109,46 @@ def current_head(conn: sqlite3.Connection, dataset: str) -> sqlite3.Row | None:
     return row
 
 
+def validate_cancellation_targets(
+    conn: sqlite3.Connection, versions: Sequence[LedgerVersion]
+) -> None:
+    """Valida referências de cancelamento antes de publicar (falha fechado)."""
+    batch = {version.version_key: version.logical_key_hash for version in versions}
+    for version in versions:
+        target = version.cancels_version_key
+        if not target:
+            continue
+        if version.record_status != "CANCELLED":
+            raise PublicationError(
+                "CANCEL_STATUS_INCONSISTENT",
+                "apenas versões CANCELLED podem declarar cancels_version_key",
+            )
+        if target == version.version_key:
+            raise PublicationError("CANCEL_TARGET_SELF", "versão não pode cancelar a si mesma")
+        target_hash = batch.get(target)
+        if target_hash is None:
+            row = conn.execute(
+                "SELECT logical_key_hash FROM ingest_ledger WHERE version_key = ?",
+                (target,),
+            ).fetchone()
+            if row is None:
+                raise PublicationError(
+                    "CANCEL_TARGET_UNKNOWN", "cancelamento aponta para versão inexistente"
+                )
+            target_hash = str(row[0])
+        if target_hash != version.logical_key_hash:
+            raise PublicationError(
+                "CANCEL_TARGET_MISMATCH", "cancelamento atravessa chaves lógicas distintas"
+            )
+
+
 def classify_versions(
     conn: sqlite3.Connection, versions: Sequence[LedgerVersion]
 ) -> tuple[LedgerVersion, ...]:
     """Separa versões novas de reimportações; conflito autoritativo falha."""
+    for version in versions:
+        version.validate()
+    validate_cancellation_targets(conn, versions)
     fresh: list[LedgerVersion] = []
     for version in versions:
         version.validate()
@@ -156,6 +192,11 @@ def prepare_publication(
     versions: Sequence[LedgerVersion],
 ) -> PublicationPlan:
     """Reserva sequências duráveis antes de qualquer gravação de arquivo."""
+    if not versions:
+        raise PublicationError(
+            "EMPTY_PUBLICATION", "publicação exige ao menos uma versão de ledger"
+        )
+    validate_cancellation_targets(conn, versions)
     head = current_head(conn, dataset)
     parent = None if head is None else str(head["manifest_id"])
     publication_id = reserve_sequence(conn, "publication_id")
@@ -226,6 +267,7 @@ def commit_publication(
     """Publica manifesto e ledger no mesmo commit; nada parcial fica visível."""
     if len(versions) != len(plan.ingest_seqs):
         raise PublicationError("PUBLICATION_PLAN_MISMATCH", "sequências reservadas divergem")
+    validate_cancellation_targets(conn, versions)
     try:
         with transaction(conn):
             head = current_head(conn, plan.dataset)

@@ -41,6 +41,7 @@ class StoredVersion:
     effective_at: datetime | None
     effective_session: date | None
     status: RecordStatus
+    cancels_version_key: str | None = None
 
     def pit(self) -> PitVersion:
         return PitVersion(
@@ -50,6 +51,7 @@ class StoredVersion:
             effective_at=self.effective_at,
             effective_session=self.effective_session,
             status=self.status,
+            cancels_version_key=self.cancels_version_key,
         )
 
 
@@ -81,6 +83,9 @@ def _row_to_version(row: sqlite3.Row) -> StoredVersion:
         effective_at=_parse(row["effective_at"]),
         effective_session=_parse_date(row["effective_session"]),
         status=RecordStatus(str(row["record_status"])),
+        cancels_version_key=(
+            None if row["cancels_version_key"] is None else str(row["cancels_version_key"])
+        ),
     )
 
 

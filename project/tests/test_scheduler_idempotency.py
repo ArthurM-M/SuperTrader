@@ -221,3 +221,13 @@ def test_not_yet_does_not_write_anything(
     assert outcome.executed is False
     assert ledger.transitions(conn, session_date=SESSION) == ()
     assert datetime.now(tz=UTC).tzinfo is UTC
+
+
+@pytest.mark.parametrize("non_session", [date(2026, 3, 8), date(2026, 11, 1)])
+def test_non_session_sunday_records_nothing(
+    conn: sqlite3.Connection, calendar: TradingCalendar, non_session: date
+) -> None:
+    assert plan_session(calendar, non_session) == ()
+    assert ledger.transitions(conn, session_date=non_session) == ()
+    assert ledger.recover_abandoned(conn, session_date=non_session) == ()
+    assert ledger.transitions(conn, session_date=non_session) == ()

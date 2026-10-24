@@ -4,8 +4,8 @@
 
 > Este pacote contém especificações, configuração e runbooks. M0 (guardrails, config,
 > ledger) e M1-A (PIT, Parquet, calendário, scheduler idempotente) estão implementados;
-> M1-B (host Oracle) permanece bloqueado até aprovação do proprietário. Implementar um
-> milestone por vez, seguindo `VIBECODING_GUIDE.md`.
+> M1-A foi aceito em 24/10/2026 e M1-B (host Oracle) permanece bloqueado até aprovação do
+> proprietário. Implementar um milestone por vez, seguindo `VIBECODING_GUIDE.md`.
 
 ## Comece aqui
 
@@ -34,7 +34,7 @@
 
 ## Ordem de trabalho
 
-- M0–M1: guardrails, armazenamento, contratos PIT, calendário e host OCI mínimo; timers desligados. M1-A está implementado; M1-B depende de aprovação em `docs/M1B_ORACLE_PREFLIGHT.md`.
+- M0–M1: guardrails, armazenamento, contratos PIT, calendário e host OCI mínimo; timers desligados. M1-A está implementado e aceito em 24/10/2026; M1-B depende de aprovação em `docs/M1B_ORACLE_PREFLIGHT.md`.
 - M2a: Alpaca Paper somente leitura; M2b: uma ordem limitada controlada e cancelamento, com autorização independente.
 - M2c: auditoria de dados gratuitos e preflight de quotas. IEX não é SIP; sem fonte de liquidez auditada, estratégia permanece em `shadow`.
 - M3: matemática de referência e harness placebo OU; teste oficial bloqueado até aprovação D-021.

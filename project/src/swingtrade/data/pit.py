@@ -54,6 +54,7 @@ class PitVersion:
     effective_at: datetime | None = None
     effective_session: date | None = None
     status: RecordStatus = RecordStatus.ACTIVE
+    cancels_version_key: str | None = None
 
 
 def canonical_json(payload: Mapping[str, Any]) -> str:
@@ -197,19 +198,66 @@ def select_known(versions: Iterable[PitVersion], t: datetime) -> PitVersion:
     return _pick_latest(visible, error_code="NOT_KNOWN", message="nenhuma versão conhecida em t")
 
 
+def validate_cancellations(versions: Iterable[PitVersion]) -> None:
+    """Valida cancelamentos direcionados antes de qualquer seleção.
+
+    Falha fechado quando a referência é inexistente, aponta para a própria
+    versão, atravessa chaves lógicas distintas ou quando uma versão ativa
+    declara cancelamento (estado inconsistente).
+    """
+    items = list(versions)
+    by_key = {version.version_key: version for version in items}
+    for version in items:
+        target = version.cancels_version_key
+        if not target:
+            continue
+        if version.status is not RecordStatus.CANCELLED:
+            raise PitError(
+                "CANCEL_STATUS_INCONSISTENT",
+                "apenas versões CANCELLED podem declarar cancels_version_key",
+            )
+        if target == version.version_key:
+            raise PitError("CANCEL_TARGET_SELF", "versão não pode cancelar a si mesma")
+        target_version = by_key.get(target)
+        if target_version is None:
+            raise PitError("CANCEL_TARGET_UNKNOWN", "cancelamento aponta para versão inexistente")
+        if target_version.logical_key_hash != version.logical_key_hash:
+            raise PitError(
+                "CANCEL_TARGET_MISMATCH",
+                "cancelamento atravessa chaves lógicas distintas",
+            )
+
+
+def _cancelled_keys(visible: list[PitVersion]) -> set[str]:
+    return {
+        version.cancels_version_key
+        for version in visible
+        if version.status is RecordStatus.CANCELLED and version.cancels_version_key
+    }
+
+
 def select_effective(
     versions: Iterable[PitVersion],
     t: datetime,
     *,
     session: date | None = None,
 ) -> PitVersion:
-    """Versão efetiva em `t` (filtros antes da seleção, conforme D-035)."""
+    """Versão efetiva em `t` (filtros antes da seleção, conforme D-035).
+
+    Cancelamentos conhecidos removem apenas a versão atingida; versões
+    independentes e consultas anteriores ao conhecimento do cancelamento
+    permanecem inalteradas.
+    """
+    items = list(versions)
+    validate_cancellations(items)
     moment = ensure_utc(t, field="t")
+    visible = [v for v in items if ensure_utc(v.available_at, field="available_at") <= moment]
+    cancelled = _cancelled_keys(visible)
     active = [
         v
-        for v in versions
-        if ensure_utc(v.available_at, field="available_at") <= moment
-        and v.status is RecordStatus.ACTIVE
+        for v in visible
+        if v.status is RecordStatus.ACTIVE
+        and v.version_key not in cancelled
         and _is_effective(v, moment, session)
     ]
     return _pick_latest(
@@ -225,12 +273,17 @@ def select_known_not_effective(
     *,
     session: date | None = None,
 ) -> tuple[PitVersion, ...]:
-    """Revisões conhecidas que ainda não são efetivas ou foram canceladas."""
+    """Revisões conhecidas que ainda não são efetivas, canceladas ou atingidas."""
+    items = list(versions)
+    validate_cancellations(items)
     moment = ensure_utc(t, field="t")
-    visible = [v for v in versions if ensure_utc(v.available_at, field="available_at") <= moment]
+    visible = [v for v in items if ensure_utc(v.available_at, field="available_at") <= moment]
+    cancelled = _cancelled_keys(visible)
     pending = [
         v
         for v in visible
-        if v.status is RecordStatus.CANCELLED or not _is_effective(v, moment, session)
+        if v.status is RecordStatus.CANCELLED
+        or v.version_key in cancelled
+        or not _is_effective(v, moment, session)
     ]
     return tuple(sorted(pending, key=lambda v: (v.available_at, v.version_key)))

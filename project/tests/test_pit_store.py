@@ -179,3 +179,160 @@ def test_visible_versions_filter_by_availability(conn: sqlite3.Connection, tmp_p
     assert len(visible_versions(conn, dataset="corporate_actions", t=T0)) == 1
     assert len(visible_versions(conn, dataset="corporate_actions", t=T1)) == 2
     assert len(load_versions(conn, logical_key_hash=_key_hash())) == 2
+
+
+def test_cancellation_directed_in_ledger_respects_history(
+    conn: sqlite3.Connection, tmp_path: Path
+) -> None:
+    key_b = {"dataset": "corporate_actions", "instrument_id": "ins_2", "action": "SPLIT"}
+    hash_b = logical_key_hash(key_b)
+    publish(
+        conn,
+        tmp_path,
+        rows=[
+            *_rows(instrument="ins_old", available=T0, effective_session=date(2026, 1, 2)),
+            action_row(
+                instrument_id="ins_independent",
+                effective_session=date(2026, 1, 2),
+                effective_at=datetime(2026, 1, 5, 14, 30, tzinfo=UTC),
+                available_at=T0,
+                ingested_at=T0,
+            ),
+        ],
+        versions=[
+            make_version(
+                logical_key=LOGICAL,
+                payload_sha256="a" * 64,
+                available_at=T0,
+                ingested_at=T0,
+                effective_at=datetime(2026, 1, 5, 14, 30, tzinfo=UTC),
+                effective_session=date(2026, 1, 2),
+                version_key="vk-v1",
+            ),
+            make_version(
+                logical_key=key_b,
+                payload_sha256="b" * 64,
+                available_at=T0,
+                ingested_at=T0,
+                effective_at=datetime(2026, 1, 5, 14, 30, tzinfo=UTC),
+                effective_session=date(2026, 1, 2),
+                version_key="vk-independent",
+            ),
+        ],
+        partition_key="p1",
+        published_at=T0,
+    )
+    cancellation_at = T0 + timedelta(days=1)
+    publish(
+        conn,
+        tmp_path,
+        rows=[
+            action_row(
+                instrument_id="ins_old",
+                effective_session=date(2026, 1, 2),
+                effective_at=datetime(2026, 1, 5, 14, 30, tzinfo=UTC),
+                available_at=cancellation_at,
+                ingested_at=cancellation_at,
+                record_status="CANCELLED",
+            )
+        ],
+        versions=[
+            make_version(
+                logical_key=LOGICAL,
+                payload_sha256="c" * 64,
+                available_at=cancellation_at,
+                ingested_at=cancellation_at,
+                effective_at=datetime(2026, 1, 5, 14, 30, tzinfo=UTC),
+                effective_session=date(2026, 1, 2),
+                record_status="CANCELLED",
+                version_key="vk-cancel",
+                cancels_version_key="vk-v1",
+            )
+        ],
+        partition_key="p2",
+        published_at=cancellation_at,
+    )
+
+    earlier = T0 + timedelta(hours=2)
+    assert (
+        effective_as_of(
+            conn, logical_key_hash=_key_hash(), t=earlier, session=date(2026, 1, 20)
+        ).version_key
+        == "vk-v1"
+    )
+    assert known_as_of(conn, logical_key_hash=_key_hash(), t=earlier).version_key == "vk-v1"
+
+    with pytest.raises(PitError) as exc_info:
+        effective_as_of(
+            conn, logical_key_hash=_key_hash(), t=cancellation_at, session=date(2026, 1, 20)
+        )
+    assert exc_info.value.code == "NOT_EFFECTIVE"
+
+    assert (
+        effective_as_of(
+            conn,
+            logical_key_hash=hash_b,
+            t=cancellation_at,
+            session=date(2026, 1, 20),
+        ).version_key
+        == "vk-independent"
+    )
+
+    pending = {
+        version.version_key
+        for version in known_not_effective_as_of(
+            conn, logical_key_hash=_key_hash(), t=cancellation_at, session=date(2026, 1, 20)
+        )
+    }
+    assert pending == {"vk-v1", "vk-cancel"}
+
+
+def test_opaque_revision_ids_do_not_drive_ordering(
+    conn: sqlite3.Connection, tmp_path: Path
+) -> None:
+    publish(
+        conn,
+        tmp_path,
+        rows=_rows(instrument="ins_b", available=T0, effective_session=date(2026, 1, 2)),
+        versions=[
+            make_version(
+                logical_key=LOGICAL,
+                payload_sha256="b" * 64,
+                available_at=T0,
+                ingested_at=T0,
+                effective_at=datetime(2026, 1, 5, 14, 30, tzinfo=UTC),
+                effective_session=date(2026, 1, 2),
+                revision_id="rev-b",
+                version_key="vk-rev-b",
+            )
+        ],
+        partition_key="p1",
+        published_at=T0,
+    )
+    publish(
+        conn,
+        tmp_path,
+        rows=_rows(instrument="ins_a", available=T1, effective_session=date(2026, 1, 2)),
+        versions=[
+            make_version(
+                logical_key=LOGICAL,
+                payload_sha256="a" * 64,
+                available_at=T1,
+                ingested_at=T1,
+                effective_at=datetime(2026, 1, 5, 14, 30, tzinfo=UTC),
+                effective_session=date(2026, 1, 2),
+                revision_id="rev-a",
+                version_key="vk-rev-a",
+            )
+        ],
+        partition_key="p2",
+        published_at=T1,
+    )
+    assert known_as_of(conn, logical_key_hash=_key_hash(), t=T0).version_key == "vk-rev-b"
+    assert known_as_of(conn, logical_key_hash=_key_hash(), t=T1).version_key == "vk-rev-a"
+    assert (
+        effective_as_of(
+            conn, logical_key_hash=_key_hash(), t=T1, session=date(2026, 1, 20)
+        ).version_key
+        == "vk-rev-a"
+    )

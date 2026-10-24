@@ -177,3 +177,21 @@ def test_lookahead_guard_rejects_future_rows() -> None:
     with pytest.raises(PitError) as exc_info:
         assert_no_lookahead((_version("v2", T0 + timedelta(seconds=1)),), T0)
     assert exc_info.value.code == "LOOKAHEAD_VIOLATION"
+
+
+def test_opaque_version_keys_do_not_determine_order() -> None:
+    lexicographically_first = _version("aaa", T0)
+    lexicographically_last = _version("zzz", T0 + timedelta(days=1))
+
+    assert select_known((lexicographically_last, lexicographically_first), T0).version_key == (
+        "aaa"
+    )
+    assert (
+        select_known(
+            (lexicographically_last, lexicographically_first), T0 + timedelta(days=2)
+        ).version_key
+        == "zzz"
+    )
+    with pytest.raises(PitError) as exc_info:
+        select_known((_version("aaa", T0), _version("zzz", T0)), T0)
+    assert exc_info.value.code == "AMBIGUOUS_VERSION"

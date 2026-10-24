@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 
 import pytest
 
@@ -119,3 +119,30 @@ def test_naive_knowledge_query_is_rejected() -> None:
     with pytest.raises(CalendarError) as exc_info:
         knowledge.as_of(datetime(2026, 1, 1))
     assert exc_info.value.code == "NAIVE_TIMESTAMP"
+
+
+def test_evidence_none_fails_closed_without_inventing_vintage() -> None:
+    rows = [
+        {
+            "fact_id": "CLOSED_EXTRAORDINARY:2030-01-02",
+            "session_date": "2030-01-02",
+            "fact_type": "CLOSED_EXTRAORDINARY",
+            "announced_at": "",
+            "availability_evidence": "NONE",
+            "snapshot_observed_at": "2026-10-24T12:00:00Z",
+            "ref_url": "",
+            "source_ref": "",
+            "notes": "sem evidência de anúncio",
+        }
+    ]
+    knowledge = CalendarKnowledge.from_rows(rows)
+    fact = knowledge.facts()[0]
+
+    assert fact.announced_at is None
+    assert fact.available_at == fact.snapshot_observed_at
+    assert [item.fact_id for item in knowledge.as_of(datetime(2026, 10, 25, tzinfo=UTC))] == [
+        fact.fact_id
+    ]
+    with pytest.raises(CalendarError) as exc_info:
+        knowledge.require_pit(fact.fact_id, datetime(2026, 12, 1, tzinfo=UTC))
+    assert exc_info.value.code == "CALENDAR_VINTAGE_UNAVAILABLE"

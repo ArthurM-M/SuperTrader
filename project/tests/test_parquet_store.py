@@ -156,3 +156,53 @@ def test_content_hash_is_sensitive_to_partition(tmp_path: Path) -> None:
     )
     assert left != right
     assert not list(tmp_path.rglob(".tmp-*"))
+
+
+MULTI_PROCESS_CODE = (
+    "import sys\n"
+    "from datetime import UTC, date, datetime\n"
+    "from decimal import Decimal\n"
+    "from pathlib import Path\n"
+    "from swingtrade.storage.parquet import frame_for, write_partition\n"
+    "root = Path(sys.argv[1])\n"
+    "now = datetime(2026, 1, 5, 12, tzinfo=UTC)\n"
+    "row = {\n"
+    "    'instrument_id': 'ins_1', 'action_type': 'SPLIT',\n"
+    "    'effective_session': date(2026, 1, 5), 'effective_at': now,\n"
+    "    'available_at': now, 'ingested_at': now, 'source': 'synthetic',\n"
+    "    'source_record_id': 'r1', 'ratio_num': Decimal('2'), 'ratio_den': Decimal('1'),\n"
+    "    'cash_per_share': None, 'currency': 'USD', 'record_status': 'ACTIVE',\n"
+    "}\n"
+    "frame = frame_for('corporate_actions', [row])\n"
+    "written = write_partition(root, dataset='corporate_actions', schema_version=1,"
+    " partition_key='2026', frame=frame)\n"
+    "print('CREATED' if written.created else 'EXISTING')\n"
+)
+
+
+def test_concurrent_publishers_in_separate_processes(tmp_path: Path) -> None:
+    import subprocess
+    import sys
+
+    project_root = Path(__file__).resolve().parents[1]
+    processes = [
+        subprocess.Popen(
+            [sys.executable, "-c", MULTI_PROCESS_CODE, str(tmp_path)],
+            cwd=project_root,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        for _ in range(4)
+    ]
+    outputs: list[str] = []
+    for process in processes:
+        stdout, stderr = process.communicate(timeout=120)
+        assert process.returncode == 0, stderr
+        outputs.append(stdout.strip())
+
+    assert outputs.count("CREATED") == 1
+    assert outputs.count("EXISTING") == 3
+    files = list(partition_dir(tmp_path, "corporate_actions", 1, "2026").glob("*.parquet"))
+    assert len(files) == 1
+    assert not list(tmp_path.rglob(".tmp-*"))
