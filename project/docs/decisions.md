@@ -106,3 +106,24 @@ V9 adiciona cenários de gap de -10%, -20% e -30% por posição, por setor e sim
 
 Cada provedor tem contabilidade persistente de símbolos únicos/mês, requisições/hora e dia, bytes/mês, erros e data da verificação de plano. Nenhum job em lote inicia com limites não verificados ou se exceder a margem configurada de 10%. É proibido rotacionar contas/chaves para contornar limites. O ledger de quotas registra uso, não transforma cota pública em garantia de acesso.
 
+### D-025 — Escolhas de implementação do M0 — PENDENTE DE ACEITE DO PROPRIETÁRIO (24/10/2026)
+
+O M0 foi implementado conforme o plano v3 aprovado. Registro técnico para aceite:
+
+- pacote `swingtrade` em `src/`, Python 3.12.14, `pyproject.toml`, `uv.lock` e testes offline; nenhum serviço externo ou credencial foi usado.
+- schema Pydantic estrito (`extra="forbid"`) sobre `config.yaml`; live, host não-paper, orçamento não zero, fallback pago e IEX como SIP são invariantes permanentes. `campaign_enabled`/`strategy_orders_enabled` são booleanos válidos no schema; o perfil `M0_GUARDRAILS` os recusa, sem invalidar o schema para o M7.
+- SQLite com `PRAGMA user_version` como única fonte da versão do schema (sem `schema_meta`); tabelas `campaigns`, `events` e `experiments` append-only por triggers; colunas canônicas da `VALIDATION_SPEC.md` §10, sem `decision_ref`.
+- `BUGFIX` usa `notes` no formato `D-###: motivo` (uma linha), validado em Python e por `CHECK` SQLite.
+- trava de períodos: leitura de `2015-01-01` até o fim do run; avaliação de `2016-01-01`, `2019-01-01` e `2025-07-01` até os respectivos fins; lockbox exige `freeze_ref`.
+- CSV determinístico: `NULL` como `\N` não citado, strings sempre citadas com `\` duplicado, floats finitos via `repr`, ordem por chave primária.
+- lock de instância via `flock`; logging JSON com redação; segredos rejeitados antes de hash/log; nenhuma leitura de `.env` ou ambiente.
+- invariantes de segurança: `ORDER_CAPABLE_MODULES` vazio no M0; AST exige `require_paper_execution` antes de métodos mutantes do SDK em módulos autorizados; hosts live e `TradingClient` sem `paper=True` bloqueados; teste com socket local comprova ausência de egresso.
+- CLI apenas `validate-config`, `init-db`, `check-lock` e `export-csv`, sem comandos de ordem.
+- evidência local: 172 testes passando, `ruff` e `mypy` sem erros; `config.yaml` não foi alterado (SHA-256 `f55a7986...`).
+
+### D-026 — Política de N do DSR — BLOCKING para M4; fora do M0
+
+A contagem definitiva de `N` não foi implementada no M0. Permanecem as ambiguidades: tratamento de `BUGFIX` quando o `hypothesis_hash` muda, entrada de resultados de lockbox antes da abertura autorizada, momento de inclusão do lockbox e comparação de `RERUN`. A `VALIDATION_SPEC.md` §10 é explícita quanto a runs `dev` (“Runs `dev` não contam”); qualquer mudança nisso seria nova hipótese/norma. O M0 persiste e classifica trials, mas não cria view/função de N. Decidir antes do cálculo de DSR no M4.
+
+- **B-016 N do DSR — BLOCKING para M4:** não implementar contagem normativa sem resolver D-026; não é bloqueio do M0.
+

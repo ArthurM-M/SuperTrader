@@ -1,12 +1,13 @@
 # Manifesto de integridade — pacote V9
 
-SHA-256 dos arquivos entregues; o próprio manifesto é excluído para evitar autorreferência. Regenerar após qualquer alteração documental.
+SHA-256 dos arquivos entregues; o próprio manifesto é excluído para evitar autorreferência. Regenerar após qualquer alteração documental ou de código.
 
 | Arquivo | Bytes | SHA-256 |
 |---|---:|---|
 | `.clinerules/01-project-safety.md` | 2208 | `8120c942e5fc513ed9a0680d9551c050755cd00be7d9b6f1a7eb15f5d1ca5ebd` |
 | `.env.example` | 576 | `83b2c8208d22081e5fec633b8b358b9e17e4b776ac856ae42d144caa4ac989f0` |
-| `.gitignore` | 299 | `dd7f27df298776dc5601180a2f05ca53d222a05012974423dba23fa02a96f766` |
+| `.gitignore` | 396 | `286ab68383279a913ba0e7e7db1e879b565fa203dc2b27ecc94fca5c72603ef7` |
+| `.python-version` | 5 | `7b55f8e67b5623c4bef3fa691288da9437d79d3aba156de48d481db32ac7d16d` |
 | `AGENTS.md` | 5139 | `4f081e57819e3ef930bbb3de3426754b20e44cc5dbfe387337e20791b001da09` |
 | `ALTERACOES_V9.md` | 5917 | `3e07e679d2c2c54195dd5e51f51afb14f6cd960c4f6be77c4f18ccffb02e157c` |
 | `GUI_SPEC.md` | 16124 | `0d20baa4755c15ae8510c09da127d8cc086c48ac1df571b4fcdb1f727063b71e` |
@@ -17,6 +18,48 @@ SHA-256 dos arquivos entregues; o próprio manifesto é excluído para evitar au
 | `VALIDATION_SPEC.md` | 21049 | `38725a3b8e125628f203414fb4e505cfa746a0616caaa16408604c675e98dced` |
 | `VIBECODING_GUIDE.md` | 19036 | `c4638434f2d6c256e8115c3c06fc191f4e9e0c375b5c043de3240997a401b11d` |
 | `config.yaml` | 11941 | `f55a798656b1d327669f4345e987f7e341c518d0b65db6a6fd0c58ba09bc743a` |
-| `docs/CHANGELOG.md` | 4343 | `899de49bc93c4d3f92f3181184fe4fcb328c0882139186f5eb2466dcd4d5bb59` |
+| `docs/CHANGELOG.md` | 5874 | `323a34c4ece74e2deb0c497efe259e219aab2e6039155de2ab1de9fbfbe3f459` |
 | `docs/DATA_SOURCE_AUDIT.md` | 8887 | `da11cdbe241af18f08ac3fa550d48177d0b8e91011bb55125af668d15ede76a8` |
-| `docs/decisions.md` | 12502 | `2ad16c9c9b78cb72c6139bda351cd0ea36f9eba9915b18e746e645bca48f21bc` |
+| `docs/decisions.md` | 15165 | `2598f5bcdc215091209d80d9e71d9f6063594363c0268554094aa8aefebb511e` |
+| `pyproject.toml` | 1002 | `698922d4e43658bf629bb4ad6f96348429032e8c33b776ea184d0ddef3d1119b` |
+| `src/swingtrade/__init__.py` | 275 | `aea46f3a0a867fb4de7e440409455f482f316ebd7188dd50ddf6cc85212a13cc` |
+| `src/swingtrade/cli.py` | 4967 | `9c411e7a475d525dc24059f2d14bb6f881d9a802258a0061f8bd780552c80a4b` |
+| `src/swingtrade/config/__init__.py` | 651 | `da25ebb852d4508f73d9142112377cde3c11db5e39b2b2f42ce4b5011dbfd531` |
+| `src/swingtrade/config/errors.py` | 926 | `83de5e51f560fd7580bcce7e7ab01efaa55fc1cca74f674621f8a508a03ee73f` |
+| `src/swingtrade/config/hashing.py` | 972 | `a763c4683deb4fbc3505c3b190d948c16781633e1bb56129bda156e4caa987f9` |
+| `src/swingtrade/config/loader.py` | 3847 | `df394b649ac8fc76fe230fef1dc3678630ab145f0cafdab330d94ab138a05660` |
+| `src/swingtrade/config/models.py` | 25142 | `07d80669be09280e7b9eb77613e131d85406d954452912ae3414a2cf3f076d3b` |
+| `src/swingtrade/config/policy.py` | 1528 | `5a1c32ec639f110dcff0e5fe9d083ab4a62017340d92ff0e7bfe836af97aaef2` |
+| `src/swingtrade/config/secrets.py` | 2412 | `8f7d7027abd5757bebc0ea90ecaf0cf5b4505faff601f99a959a8e2bf45497dc` |
+| `src/swingtrade/core/__init__.py` | 80 | `d058f33c32bf2af26449614d83dfba490237ff176e12a445ae1efca68c2617d8` |
+| `src/swingtrade/core/execution.py` | 4324 | `96219a9f64c73bfae5c70d943ed1df144e33f9fcbfee8cd97a682879e0d41e1f` |
+| `src/swingtrade/core/gates.py` | 557 | `dca220822e388e103cd910573206d8eb61614fa0b64dd599de83b442c026d0cc` |
+| `src/swingtrade/core/lock.py` | 2099 | `29e041ac48eead7d5941f3f9edb4625b192ba1b879fb7db0922e84d5189d4b9e` |
+| `src/swingtrade/core/logging.py` | 1830 | `bd0ca94d8d203089ac794545f1028b3004610567a60ed992c0a7d4a6d9299cb4` |
+| `src/swingtrade/core/redaction.py` | 2074 | `692bf9d7b6dfa8360d83effa1916cb2b5f16a66a63fa5b11a0565b0e51294f76` |
+| `src/swingtrade/core/time.py` | 956 | `49eddf9930dd5b4f376e62281c936cc7af99591a43be0ff0ef73ac63e2ed810e` |
+| `src/swingtrade/storage/__init__.py` | 204 | `8c03e8f96b39a2bb5748889c6c555443882ede6a03942f000c46aeb255ba425d` |
+| `src/swingtrade/storage/csv_io.py` | 6312 | `1e4a902ade2ce629e6c399d16f8b72e84d46e074c28fe23c84e1100d7fb0cc73` |
+| `src/swingtrade/storage/ledger.py` | 9939 | `5b5b4b3059675d1a751f406a348c9ed3cf167259a2f9761fb02e3001be8cfdde` |
+| `src/swingtrade/storage/schema.sql` | 2809 | `2ae735cbc95498baef6b3e8f459ac16311b01378dc35c27983700b8adb482dd3` |
+| `src/swingtrade/storage/sqlite.py` | 3859 | `acb036a19a45d0882b56c2bd3da914342f3f3815dd7be0df640ea4dc0794ec1d` |
+| `tests/__init__.py` | 38 | `ec146ac9d87f77a2f545e390a33eac79f63030b94bbfd3fbec5018500d4d12d0` |
+| `tests/_security_ast.py` | 7048 | `16bf6ea3af29b4b0247212a7a288b3313f4f7129f449cc7bac2d7a3ddeb8b6b3` |
+| `tests/conftest.py` | 2079 | `404fd4d567f118859668f458009bd84a1a4048be45ce2c560b5089a7e70022ff` |
+| `tests/test_cli.py` | 2752 | `f84f7079c613763c1989f04a51570c7d4d6ac60c1e7c1b8b2c00040313ea9336` |
+| `tests/test_config_hash.py` | 1632 | `fef60e4a6beedbf30701022b62d4df5abe89712753c7e9eb14e9e50aa65740fb` |
+| `tests/test_config_policy.py` | 2548 | `3290fe8144fbfac06a5af2c145ac17121e8213431270c42cb64166ac255b3495` |
+| `tests/test_config_security.py` | 4146 | `83b66d21e97cb478e2ce4ed734bd846b1dbe3c86774213ab17f6a0b2008d36ed` |
+| `tests/test_config_spec_consistency.py` | 3448 | `0efa02f67c3a0eb053a94ce53119cb08b37d2f4d1d358102501371be7c556117` |
+| `tests/test_config_validation.py` | 5690 | `e66fe3eecde30e12e1e62a8c61c98621869ce846ce62169638aa80f26493aebe` |
+| `tests/test_csv_export.py` | 4994 | `95958270c0bd7e6714cb95928d5ac58dcb5676be1973c0fea5830139505665d4` |
+| `tests/test_g1_status.py` | 638 | `f26c5babd2790c199df8b78dfbdc8cdb129ac016d9106bab0fc125c0be9f4252` |
+| `tests/test_instance_lock.py` | 2185 | `dae0988238bb02db2bde3a09ff570776de39d37f19b9fb8333efcad919df6ddf` |
+| `tests/test_logging.py` | 2088 | `39541b45ef891d193d9ad5adc225f4d7bca45da2f4c61eedde3ef631472e82b7` |
+| `tests/test_network_guard.py` | 2583 | `8e3b841defafcd25e5242044912c8c6fba1f78366a152bc284987c742e38f3cd` |
+| `tests/test_period_guard.py` | 3981 | `338da993b13cb65d90671a6a47bcf1f9479fc211f25640301b92b3d882d2a8c9` |
+| `tests/test_security_invariants.py` | 7078 | `a8051cb6f983387f7aaeb00411ce33869de91401f85c4455308def201a71f0f2` |
+| `tests/test_storage_schema.py` | 4699 | `c3a1dd4183e90a7e7aa3deb3c8b612e5ddc75c2dda4d4129108ec2c1bbc9c0a6` |
+| `tests/test_time.py` | 650 | `9159e63f5012361beec4351adc88b6a9f825cc5affd841959de83dd154cd81e8` |
+| `tests/test_trials_ledger.py` | 6806 | `b11b5db1f22fc32b7f7deffec4e254f1a7b5e21fb582ff36fdb1f58e681aa313` |
+| `uv.lock` | 34842 | `c94792b6d7df86fd70d9da31bbf4e0fa8534f9ee65936f3bbb64026a56e6fcda` |

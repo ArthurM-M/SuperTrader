@@ -1,5 +1,17 @@
 # Changelog documental
 
+## M0 — implementação (24/10/2026)
+
+- Criou o pacote `swingtrade` com schema Pydantic estrito, política de runtime `M0_GUARDRAILS`, bloqueio estrutural de live, host paper fixo, orçamento zero, varredura de segredos antes de hash/log e hashes semântico/arquivo.
+- Criou SQLite canônico com WAL, `PRAGMA user_version` como única versão, tabelas `campaigns`, `events` e `experiments` append-only por triggers, sem `schema_meta`, sem view de N do DSR e sem `decision_ref`.
+- Implementou classificação de trials (`HYPOTHESIS`, `BUGFIX`, `RERUN`), convenção `D-###: motivo` em `notes`, consistência de `RERUN` e rejeição de manifesto ausente em runs `official`/`lockbox`.
+- Implementou trava de períodos com limites inferiores e superiores de leitura/avaliação para `dev`, `official` e `lockbox`, incluindo freeze obrigatório do lockbox.
+- Implementou CSV determinístico com escape de `\N`, exportação byte-idêntica e round-trip tipado; lock de instância via `flock`; logging JSON com redação.
+- Implementou invariantes AST contra hosts live, chamadas mutantes do SDK fora de módulos autorizados ou sem `require_paper_execution`, e `TradingClient` sem `paper=True`/com URL customizada.
+- CLI mínima: `validate-config`, `init-db`, `check-lock`, `export-csv`; nenhum comando de ordem.
+- Evidência local: 172 testes offline passando; `ruff format --check`, `ruff check` e `mypy` sem erros; `config.yaml` inalterado.
+- Contagem normativa de N do DSR permanece fora do M0 e bloqueada para o M4 (D-026/B-016).
+
 ## V9 — 24/10/2026
 
 - Criou proteção executável prevista para quota: preflight de demanda, ledger persistente, margem de 10%, interrupção em `PROVIDER_QUOTA_BLOCKED` e proibição explícita de rotacionar contas para contornar limites. Cache incremental não altera o limite de símbolos únicos.

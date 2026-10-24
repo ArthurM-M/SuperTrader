@@ -15,6 +15,11 @@ venv/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+build/
+dist/
+*.egg-info/
+.coverage
+htmlcov/
 
 # Runtime/personal/licensed data
 data/
@@ -31,3 +36,8 @@ KILL
 HALT
 *.pid
 *.lock
+!uv.lock
+*.db-wal
+*.db-shm
+*.sqlite-wal
+*.sqlite-shm
