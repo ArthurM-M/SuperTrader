@@ -340,7 +340,7 @@ class PaperConfig(StrictModel):
 class BackupConfig(StrictModel):
     provider: str
     enabled: bool
-    bucket_name: str
+    destination: str
     max_storage_gb: float = Field(gt=0)
     retention_days: int = Field(ge=1)
     include_secrets: bool

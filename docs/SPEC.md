@@ -9,11 +9,11 @@
 ## Decisões do proprietário (vigentes na V9)
 
 1. **Objetivo principal:** executar campanhas agendadas de paper trading pela Alpaca, coletando métricas operacionais, qualidade de execução e desempenho simulado ao longo do tempo. A coleta não pressupõe disponibilidade futura de live nem prova rentabilidade.
-2. **Custo recorrente zero:** Oracle Cloud Infrastructure somente com recursos explicitamente marcados Always Free; dados, runtime, notificações e APIs pagos são proibidos. Quando a gratuidade inviabilizar fidelidade FORMAL, registrar `EXPLORATORY`/`INCONCLUSIVE` em vez de pagar ou substituir silenciosamente a fonte.
+2. **Sem gasto recorrente de nuvem/serviços:** runtime no servidor doméstico Debian Trixie; dados e serviços pagos são proibidos. O proprietário considera desprezíveis custos domésticos incrementais de energia/internet e não os quantifica. Quando não houver fonte gratuita adequada a FORMAL, registrar `EXPLORATORY`/`INCONCLUSIVE` em vez de pagar ou substituir silenciosamente a fonte.
 3. **Pesquisa e paper são trilhas distintas:** o Gate 1 avalia a hipótese quantitativa; campanhas paper podem ser autorizadas para observar o sistema mesmo sem `PASS`, desde que os pré-requisitos técnicos e de segurança sejam aprovados. Falha científica impede alegações de vantagem e nunca autoriza capital real.
 4. **Execução por janelas de mercado:** preparar dados, calcular sinais perto do fechamento oficial, executar a rotina de ordens paper e reconciliar após o fechamento. Fora dessas janelas, o scheduler fica ocioso; somente ordens/posições pendentes exigem verificações adicionais.
 5. **Sem live:** não existe adaptador nem caminho de submissão live na V9. O Gate 3 permanece inativo.
-6. **Disponibilidade não garantida no Oracle Free:** jobs podem perder janelas por indisponibilidade/reclaim de instância; não há alta disponibilidade. Não gerar carga artificial para evitar reclaim. O sistema registra `MISSED_WINDOW`, não executa catch-up e depende de backup externo gratuito validado para preservar estado.
+6. **Disponibilidade doméstica não garantida:** falta de energia/internet, reinício ou falha do host pode perder janelas; não há alta disponibilidade. O sistema registra `MISSED_WINDOW`, não executa catch-up e depende de backup fora do host validado para preservar estado.
 7. **Rigor quantitativo preservado:** régua congelada, resíduos distintos, 17 features, variantes S0–S8, custos, benchmarks e protocolo estatístico continuam normativos.
 
 ### Histórico de mudanças
@@ -26,7 +26,7 @@ O mapa único de autoridade documental está no [`README.md`](../README.md). Res
 
 ## Princípios normativos
 
-1. **Orçamento recorrente zero para o motor.** Hospedagem somente em recursos OCI explicitamente Always Free; dados, assinaturas, runtime e inferência remota pagos são proibidos. O custo da API usada para desenvolvimento com Cline é separado e não é declarado gratuito.
+1. **Sem gastos recorrentes de nuvem/serviços para o motor.** Hospedagem no computador doméstico Debian Trixie; dados, serviços e fallback pagos são proibidos. O proprietário considera desprezíveis custos domésticos incrementais de energia/internet, sem quantificá-los; custos de desenvolvimento com Cline são separados.
 2. **Correção antes de desempenho.** Resultados negativos e inconclusivos são válidos. Não ajustar parâmetros após olhar OOS.
 3. **Point-in-time verificável.** Não reconstruir como conhecido no passado algo publicado ou disponível depois.
 4. **Sem fill imaginário.** Toque de preço OHLC não prova preenchimento de ordem limite.
@@ -47,7 +47,7 @@ Fora de escopo: short, alavancagem, opções/derivativos, estratégia de tendên
 
 ### 1.2 Orçamento e limites de custo
 
-O orçamento recorrente para dados, runtime, APIs, notificações e hospedagem é **US$ 0**. A hospedagem inicial usa somente recursos Oracle Cloud explicitamente marcados Always Free. Não criar recursos pagos, iniciar trials ou habilitar consumo fora da camada gratuita. Disponibilidade depende da região/tenancy; sem capacidade gratuita, registrar bloqueio em vez de provisionar forma paga.
+Não há gasto recorrente de nuvem, dados ou serviços previsto para o runtime. O host é o computador doméstico Debian Trixie do proprietário. Os custos incrementais domésticos de energia/internet são considerados desprezíveis pelo proprietário e não são quantificados, portanto o projeto não afirma custo físico total literalmente zero. Não contratar recursos pagos, iniciar trials ou habilitar fallback cobrado. Ausência de host ou backup externo adequado bloqueia o milestone/campanha correspondente.
 
 Fontes com cota gratuita podem limitar volume, símbolos, requisições, licenças e histórico. Respeitar cotas e direitos de uso; nunca contornar limites com múltiplas contas/chaves. Se o orçamento zero impedir cobertura formal, o estado correto é `INCONCLUSIVE`.
 
@@ -502,7 +502,7 @@ Requisitos do validador:
 - Credenciais vêm de arquivo/ambiente protegido do serviço, nunca de `config.yaml`, Cline, Git, log ou relatório.
 - `data.paper_runtime_feed` identifica o feed real (IEX por padrão para Paper Only). `data.formal_research_requires_sip` aplica-se à pesquisa retrospectiva formal; não trocar feed silenciosamente. `paper.require_validated_liquidity_data=true`, `paper.allow_iex_volume_as_sip_proxy=false` e `paper.allow_exploratory_composite_volume=false` por padrão bloqueiam ordens da estratégia se a fonte de volume exigida para o modo da campanha não estiver validada e aprovada.
 - `backtest.quote_trade.participation_cap` e `backtest.bar_proxy.participation_cap` são parâmetros distintos, versionados e registrados como hipótese.
-- `gates.g1` reproduz `VALIDATION_SPEC.md`, incluindo os cinco status. `gates.g2` avalia confiabilidade operacional separada da evidência científica. `gates.g3.active` permanece `false`. A configuração `backup` exige armazenamento de snapshots/ledger em Object Storage Always Free (ou recurso gratuito equivalente auditado), com retenção limitada, teste de restauração e bloqueio de novas ordens se o backup obrigatório falhar; não incluir segredos nem dados brutos sem auditoria de licença.
+- `gates.g1` reproduz `VALIDATION_SPEC.md`, incluindo os cinco status. `gates.g2` avalia confiabilidade operacional separada da evidência científica. `gates.g3.active` permanece `false`. A configuração `backup` exige armazenamento de snapshots/ledger fora do host em destino aprovado, sem gasto recorrente, com retenção limitada, teste de restauração e bloqueio de novas ordens se o backup obrigatório falhar; não incluir segredos nem dados brutos sem auditoria de licença.
 - Scheduler idempotente: cada etapa tem chave por sessão; janela perdida é registrada, não executada retroativamente. Fora de eventos agendados não há polling de dados/sinais; checagens adicionais só ocorrem com ordens/posições pendentes ou reconciliação incompleta.
 
 ## 12. Backlog de pesquisa (NÃO implementar na V9)

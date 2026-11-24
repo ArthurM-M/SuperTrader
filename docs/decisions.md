@@ -5,7 +5,7 @@
 ## Decisões vigentes
 
 ### D-001 — Orçamento recorrente zero — APPROVED
-Dados, runtime, APIs, notificações e hospedagem: USD 0. OCI somente com recursos Always Free elegíveis. API de desenvolvimento do Cline é separada e pode cobrar tokens.
+Dados, runtime, APIs, notificações e hospedagem: sem gasto recorrente do projeto. D-040 especifica a hospedagem doméstica atual. O proprietário considera desprezíveis os custos domésticos incrementais de energia e internet, que não são quantificados. API de desenvolvimento do Cline é separada e pode cobrar tokens.
 
 ### D-002 — Veto LLM fora do runtime V9 — APPROVED
 Sem cliente, prompts ou chamadas de IA na stack executável. Reintrodução exige nova versão e aprovação.
@@ -37,8 +37,8 @@ Moving-block bootstrap 10.000 repetições, seed 42, blocos 10/20/40; regras em 
 ### D-011 — Taxa livre de risco — PRESERVADA; auditoria pendente
 `DTB3`: `d=DTB3/100`; `y=365*d/(360-91*d)`; accrual normativo `r_f=(1+y_obs)^(Δ/365)-1`, conforme VALIDATION_SPEC §4. `config.yaml` declara `effective_annual_compounding_actual_365`. Verificar unidade, publicação, feriados/fins de semana, staleness e cross-check DGS3MO sem substituição silenciosa; o teste deve falhar se qualquer arquivo usar outra fórmula.
 
-### D-012 — Oracle Always Free — APPROVED com restrições
-Hospedagem somente em recursos explicitamente Always Free na região home. Conferir cota e disponibilidade. Não habilitar upgrade Pay As You Go nem solucionar falta de capacidade com recurso pago.
+### D-012 — Oracle Always Free — SUPERSEDED por D-040
+Decisão histórica: a hospedagem seria limitada a recursos explicitamente Always Free na região home, sem upgrade Pay As You Go nem recurso pago. A hospedagem vigente é definida por D-040.
 
 ### D-013 — Paper contínuo — APPROVED
 Objetivo de operação: campanhas agendadas e coleta persistente de métricas. Scheduler dorme fora das janelas. Paper pode ser autorizado sem G1 `PASS` para evidência operacional; não prova rentabilidade.
@@ -67,11 +67,12 @@ Monólito modular; SQLite para estado operacional, eventos, campanhas e trials; 
 - **B-008 DTB3/vintage — BLOCKING para gate:** testar conversão, publicação, feriados e accrual.
 - **B-009 Lockbox — BLOCKING para independência:** auditoria de contaminação antes de consulta; se usado previamente, não é holdout independente.
 - **B-010 Schema UI — BLOCKING para tela sem fonte persistida:** mapear campo→origem→timestamp antes da implementação.
-- **B-011 OCI Free capacity — BLOCKING para deploy:** confirmar forma Always Free na região home.
+- **B-011 OCI Free capacity — SUPERSEDED por D-040:** o preflight OCI foi encerrado sem provisionamento; relatórios M1 anteriores preservam esse estado histórico.
 - **B-012 Saldo paper — BLOCKING para M2b:** confirmar saldo e alinhar ao `risk.initial_cash_usd`.
 - **B-014 Quota ledger/preflight — BLOCKING para backfill em lote:** implementar contabilidade persistente e testar bloqueios por limite/margem antes de autorizar uso de Tiingo.
 - **B-015 Backup/restore verificável — BLOCKING para M7:** provar backup externo, hash, restauração isolada e reconciliação após recuperação.
 - **B-013 Volume de liquidez gratuito — BLOCKING até M2c:** Tiingo EOD Composite é candidato de US$0 para uso `EXPLORATORY`, sujeito à comprovação do campo/cobertura/limites/licença; não é automaticamente SIP. Se falhar, manter `shadow`; nunca usar IEX como substituto.
+- **B-017 Qualificação do host doméstico — BLOCKING para M1-B:** coletar e aprovar as evidências do preflight em `ORACLE_FREE_RUNBOOK.md` §8. Até o aceite, nenhum segredo, serviço ou timer é configurado. B-011 fica superseded e deixa de bloquear o estado atual.
 
 ### D-018 — Volume IEX, volume composto e liquidez — APPROVED com gate humano
 
@@ -80,9 +81,9 @@ O limiar de dólar-volume permanece US$50M. Em `FORMAL`, exige `volume_sip` audi
 Toda hipótese/parâmetro/feature/custo/fill novo gera trial antes de leitura OOS. Não transformar limitações em presunção de dados válidos.
 
 
-### D-019 — Oracle Free: reclaim e backup — APPROVED com checkpoint M6
+### D-019 — Oracle Free: reclaim e backup — PARCIALMENTE SUPERSEDED por D-040
 
-A disponibilidade da VM não é garantida. Não gerar carga artificial para evitar reclaim. Antes de M7, configurar backup privado externo somente dentro de limites Always Free verificados; usar backup consistente do SQLite, hashes, versões, retenção limitada e IAM de menor privilégio. Não incluir segredos nem dados cuja licença não permita backup. O teste de restauração mede duração real (RTO observado) e idade do último backup (RPO observado); não prometer restauração em 15 minutos ou disponibilidade imediata da região. Falha de upload, integridade ou restauração bloqueia ordens da estratégia. Depois de recuperar a VM, reconciliar ordens/posições/fills com Alpaca antes de reativar timers. Sessão perdida vira `MISSED_WINDOW`, sem catch-up.
+Os princípios de disponibilidade não garantida, backup consistente fora do host, hashes, versões, retenção limitada, exclusão de segredos/dados sem licença, drills de RPO/RTO observados, bloqueio após falha e reconciliação Alpaca permanecem. Reclaim Oracle, Object Storage Always Free e IAM de instância eram detalhes da hospedagem antiga e foram substituídos por D-040 e pelo destino doméstico aprovado em M6.
 
 ### D-020 — Cotas de Tiingo vs universo — BLOCKING até M2c
 
@@ -168,7 +169,7 @@ relatório diário é elegível em `close + 15 min` e tem prazo absoluto `close 
 tolerância não altera janelas de negociação nem autoriza execução retroativa. Prazos fixos
 em ET são limitados pelo fechamento oficial (early close).
 
-### D-033 — M1-B é gate documental — APPROVED
+### D-033 — M1-B é gate documental — SUPERSEDED por D-040
 
 Nenhum recurso Oracle é criado antes da aprovação de região, rede, elegibilidade
 Always Free e custo exibido na Console. Se não houver capacidade gratuita, registrar
@@ -208,7 +209,7 @@ SPEC §2.5 inalterada). Qualquer outra combinação simultânea torna o ticker i
 
 ### D-038 — Aceite formal do M1-A — APPROVED (24/10/2026)
 
-M1-A aprovado; `M1A-01..M1A-26` `PASS` com testes permanentes (matriz em [`../reports/M1_EVIDENCE.md`](../reports/M1_EVIDENCE.md)). Correção exigida: `effective_as_of` aplica `cancels_version_key` à versão atingida, preservando histórico/versões independentes e falhando explícito (`CANCEL_TARGET_*`). Limitações preservadas: calendário sem conferência independente da NYSE e sem dado de mercado real. `M1-B` permanece `NOT_STARTED` (`B-011` `BLOCKING`). Detalhes no `CHANGELOG.md`.
+M1-A aprovado; `M1A-01..M1A-26` `PASS` com testes permanentes (matriz em [`../reports/M1_EVIDENCE.md`](../reports/M1_EVIDENCE.md)). Correção exigida: `effective_as_of` aplica `cancels_version_key` à versão atingida, preservando histórico/versões independentes e falhando explícito (`CANCEL_TARGET_*`). Limitações preservadas: calendário sem conferência independente da NYSE e sem dado de mercado real. Na data daquele aceite, M1-B permanecia `NOT_STARTED` (`B-011` `BLOCKING`); D-040 substituiu esse bloqueio. Detalhes no `CHANGELOG.md`.
 
 ## Delegação de decisões
 
@@ -237,4 +238,10 @@ O agente nunca altera hipóteses, resultados, segurança, parâmetros científic
 risco. Os guardrails em `config.yaml`, código e testes permanecem normas objetivas e
 não dependem desta delegação.
 
+### D-040 — Hospedagem doméstica Debian Trixie — APPROVED (24/11/2026)
 
+O runtime V9 será hospedado no computador doméstico do proprietário com Debian Trixie. Esta decisão substitui D-012 e os requisitos específicos Oracle/OCI de D-019/D-033. Não provisionar recursos OCI, nuvem ou serviços com cobrança recorrente. O proprietário considera desprezíveis os custos domésticos incrementais de energia e internet e não os quantifica; isso não é uma afirmação de custo físico literalmente zero. `budget.cloud_spend_usd` representa gasto de nuvem, permanece em zero, e `budget.cloud_provider` identifica `self_hosted_debian_trixie`. Custos de dados/serviços externos permanecem zero e sem fallback pago.
+
+M1-B qualifica o host real antes de qualquer credencial, serviço ou timer: comprovar Debian Trixie, recursos/disco, relógio, conectividade de saída, reinício, Python 3.12 isolado sem substituir o Python do sistema, usuário sem privilégios e administração sem exposição pública. A disponibilidade de energia, internet e máquina não é garantida; indisponibilidade gera `MISSED_WINDOW`, sem catch-up. Não comprar equipamento/serviço nem abrir portas públicas como parte do milestone.
+
+Antes de M7, M6 deve demonstrar backup consistente fora do host em destino já disponível e sem gasto recorrente aprovado, retenção/capacidade suficientes, exclusão de segredos, restore isolado, integridade, RPO/RTO observados e reconciliação com Alpaca. Backup no próprio host não atende ao requisito. Se não houver destino externo adequado ou ocorrer falha de backup/restore, manter campanha/ordens bloqueadas. SSH/administração fica na LAN ou em mecanismo de acesso privado previamente aprovado; não encaminhar portas administrativas à Internet.

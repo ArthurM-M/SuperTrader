@@ -3,7 +3,7 @@
 **Estado inicial: PENDENTE (V9).** A menção a um fornecedor não comprova acesso, cobertura ou licença. `UNVERIFIED`, `EXPLORATORY`, `FORMAL`, `FAILED` são resultados da auditoria, não flags manuais.
 
 ## Regras
-- Orçamento recorrente USD 0: Oracle Cloud só com recursos Always Free elegíveis; dados/serviços pagos proibidos.
+- Sem gasto recorrente de nuvem/serviços no runtime doméstico Debian Trixie; dados pagos e fallback pago são proibidos. O proprietário considera desprezíveis os custos incrementais domésticos de energia/internet e não os quantifica.
 - Separar o caminho de dados da campanha paper do caminho de pesquisa retrospectiva `FORMAL`. A conta Alpaca Paper Only usa IEX; IEX não é SIP e não satisfaz automaticamente os requisitos formais.
 - Registrar URL oficial, data de consulta, plano/conta, endpoint/params, licença, cota, versão de biblioteca, exemplo sanitizado, timestamps, cobertura, latência e falhas.
 - Separar `effective_at`, `published_at`, `available_at`, `ingested_at`, `retrieved_at`; manter dados brutos/versionados e `as_of(t)`.
@@ -64,6 +64,6 @@ Antes de qualquer consulta em lote, gerar um relatório de demanda planejada: pr
 ## Resultado M2c
 Anexar evidência de cada teste, usar estado por campo, declarar limitações e hash do relatório. Se um requisito central continuar incerto: `EXPLORATORY` ou `INCONCLUSIVE`, nunca `FORMAL` por conveniência.
 
-## Infraestrutura Oracle
+## Infraestrutura do host doméstico
 
-Disponibilidade, reclaim de VM, backup e recuperação estão em [`ORACLE_FREE_RUNBOOK.md`](ORACLE_FREE_RUNBOOK.md).
+Disponibilidade do servidor/rede domésticos, preflight Debian, backup fora do host e recuperação estão em [`ORACLE_FREE_RUNBOOK.md`](ORACLE_FREE_RUNBOOK.md), runbook atual cujo nome histórico foi mantido para preservar referências.

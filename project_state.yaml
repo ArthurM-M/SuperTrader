@@ -41,14 +41,14 @@ milestones:
     requires_approval: false
 
   M1-B:
-    title: "Host Oracle Always Free mínimo (timers desligados)"
+    title: "Qualificação do host doméstico Debian Trixie (timers desligados)"
     status: NOT_STARTED
     accepted: null
     evidence: [docs/ORACLE_FREE_RUNBOOK.md, docs/decisions.md]
     files: [docs/ORACLE_FREE_RUNBOOK.md]
-    test_markers: []
-    test_gap_reason: "Depende de recursos Oracle aprovados na Console; nenhum teste automatizado antes do preflight (D-033)."
-    blocked_by: [B-011]
+    test_markers: [config, meta]
+    test_gap_reason: "Qualificação do host, acesso e destino externo de backup exigem evidência manual; testes automatizados não comprovam hardware/conectividade."
+    blocked_by: [B-017]
     requires_approval: true
 
   M2a:
@@ -118,7 +118,7 @@ milestones:
     requires_approval: true
 
   M6:
-    title: "Hardening Oracle Free, backup/restore e recuperação"
+    title: "Hardening do host doméstico, backup/restore e recuperação"
     status: NOT_STARTED
     accepted: null
     evidence: [docs/ORACLE_FREE_RUNBOOK.md, docs/decisions.md]
@@ -184,12 +184,12 @@ blockers:
   B-008: {label: "DTB3/vintage", blocks: [M4]}
   B-009: {label: "lockbox independente", blocks: [M4]}
   B-010: {label: "schema UI sem fonte persistida", blocks: [I1, I2, I3]}
-  B-011: {label: "capacidade OCI Always Free", blocks: [M1-B]}
   B-012: {label: "saldo paper", blocks: [M2b]}
   B-013: {label: "volume de liquidez gratuito", blocks: [M2c]}
   B-014: {label: "quota ledger/preflight", blocks: [M2c]}
   B-015: {label: "backup/restore verificável", blocks: [M6, M7]}
   B-016: {label: "N do DSR", blocks: [M4]}
+  B-017: {label: "qualificação do host doméstico Debian Trixie", blocks: [M1-B]}
 
 # Aprovações humanas ainda abertas (texto em docs/decisions.md).
 pending_approvals: [D-017, D-021, D-026]

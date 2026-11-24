@@ -1,28 +1,27 @@
-# Runbook — Oracle Cloud Always Free (V9)
+# Runbook — servidor doméstico Debian Trixie (V9)
 
-Este documento prepara a implantação futura. O pacote já contém M0 e M1-A (PIT, Parquet,
-calendário e scheduler), mas nenhum serviço/timer foi criado. O preflight obrigatório de
-M1-B está na §8 deste runbook: nenhum
-recurso Oracle pode ser criado antes da aprovação do proprietário sobre região, rede,
-elegibilidade Always Free e custo exibido na Console. M1 pode preparar o host e M2a/M2b
-validar a Alpaca sem timers. Concluir M0–M6 e todos os aceites antes de M7; só M7 pode
-autorizar a ativação de timers de campanha. Criar unidades `systemd` `oneshot` + timers
-timezone-aware, inicialmente desabilitados; habilitação de campanha é M7. Não manter loop
-de polling de mercado o dia todo.
+Este documento mantém o caminho histórico `ORACLE_FREE_RUNBOOK.md` para não quebrar
+referências do aceite M1 anterior; o runbook vigente é para o computador doméstico do
+proprietário com Debian Trixie. M0 e M1-A estão aceitos, mas nenhum serviço/timer foi
+criado. M1-B qualifica o host sem credenciais, serviços ou timers. M2a/M2b usam o host
+após aprovações específicas. Concluir M0–M6 e todos os aceites antes de M7; só M7 pode
+autorizar timers de campanha. Criar unidades `systemd oneshot` + timers timezone-aware,
+inicialmente desabilitados. Não manter loop de polling de mercado o dia todo.
 
-## 1. Custo e recursos
+## 1. Hospedagem e custos
 
-- Provisionar somente recursos que a Console marque explicitamente como **Always Free eligible**, na região home da tenancy.
-- A documentação oficial consultada descreve 1.500 OCPU-horas e 9.000 GB-horas mensais para A1 (equivalente a 2 OCPUs/12 GB para uso no mês), além de até duas instâncias Micro elegíveis; a combinação disponível depende da tenancy, região e volumes. A Console da sua conta e o rótulo `Always Free eligible` são a verificação final. Isso não garante capacidade disponível.
-- Não habilitar Pay As You Go, não criar recursos pagos, não escolher formas com cobrança e não resolver `out of host capacity` via provisionamento pago.
-- Conferir quotas, volumes, snapshots, IPs e outros recursos; se a Console mostrar preço, pare.
-- Referências oficiais para revalidar antes do deploy: [recursos Always Free](https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm); [FAQ do Modo Gratuito da Oracle Brasil](https://www.oracle.com/br/cloud/free/faq/). A política de reclamation de instâncias ociosas e as cotas de Object Storage estão na mesma documentação Always Free.
+- O host previsto é o computador doméstico existente com Debian Trixie; não provisionar OCI nem outro serviço de nuvem.
+- Não comprar hardware, contratar armazenamento/serviços nem iniciar trials nesta versão. Dados e serviços externos pagos ou fallback pago são proibidos.
+- O proprietário considera desprezíveis os custos incrementais domésticos de energia e internet; eles não são quantificados no orçamento. Isso não significa custo físico literalmente zero.
+- Se não houver espaço ou destino independente de backup já disponível sem gasto recorrente aprovado, parar em `BLOCKED`; não substituir o requisito por backup no mesmo host.
 
-## 2. Usuário e rede
+## 2. Usuário, acesso e rede
 
 - Rodar a aplicação com usuário Linux sem privilégios, nunca como `root`.
-- SSH por chave pessoal protegida; restringir IP/firewall quando possível. Chave privada SSH nunca vai ao Cline ou repositório.
-- Não expor Streamlit/porta de administração à Internet. Usar `127.0.0.1` com túnel SSH ou rede autorizada.
+- Administração somente pela LAN ou por mecanismo de acesso privado previamente aprovado. Não encaminhar portas no roteador nem expor SSH, Streamlit ou porta administrativa à Internet.
+- Se SSH for usado na LAN, autenticar por chave pessoal protegida; a chave privada nunca vai ao Cline ou repositório.
+- Serviços de campanha e UI devem escutar somente em `127.0.0.1` ou interface privada autorizada. Alertas externos são opcionais e ficam desativados por padrão.
+- M2a/M2b precisam de conectividade de saída para os endpoints autorizados; não exigem porta de entrada pública.
 - Alertas externos são opcionais e ficam desativados por padrão.
 
 ## 3. Credenciais Alpaca paper
@@ -58,23 +57,24 @@ de polling de mercado o dia todo.
 - SQLite guarda estado/eventos/campanhas/trials; Parquet guarda séries e snapshots; CSV é exportação. Backup só conta após restore testado.
 - Registrar ciclos vazios, rotinas perdidas, dados stale, erros/retries, fills parciais, cancelamentos, estado desconhecido, posição residual, NAV/drawdown/benchmark e hashes.
 
-## 6. Reclaim de instância e backup durável
+## 6. Disponibilidade doméstica e backup durável
 
-A Oracle documenta que instâncias Always Free ociosas podem ser reclamadas: a instância pode ser considerada ociosa quando, durante sete dias, o percentil 95 de CPU fica abaixo de 20%, a utilização de rede fica abaixo de 20% e, para A1, memória fica abaixo de 20%. Revalidar os critérios no documento oficial antes do deploy. Um workload swing trade que roda poucos minutos por sessão pode não manter utilização suficiente. **Não gere carga artificial para evitar reclaim e não trate a VM como disponibilidade garantida.** A conta OCI também pode estar sujeita a condições de suspensão por inatividade. Confirme avisos na Console e monitore a VM.
-
-- Criar um bucket privado em Object Storage na região home somente se a Console confirmar elegibilidade Always Free. A documentação Oracle indica quota gratuita limitada (normalmente 20 GB combinados em uma conta só Always Free e até 50.000 requisições/mês; conferir os limites atuais da conta).
-- Ativar `backup.enabled` somente depois de aprovar nome do bucket, limite/retention e acesso; usar Instance Principal com política mínima quando viável. Nunca embutir chave OCI no repositório ou Cline. Antes de liberar campanha, testar que a instância consegue gravar, listar e ler objetos apenas no bucket autorizado.
-- Fazer backup consistente via API de backup do SQLite/checkpoint, configuração não secreta, ledger/eventos, relatórios, hashes e manifesto; usar compactação, criptografia e nomes versionados. Não incluir segredos. Dados de mercado brutos/derivados só entram no backup se a auditoria confirmar permissão e couberem na quota. Se a cache Parquet não puder ser restaurada por licença/cota, reconstruí-la apenas por ingestão permitida e manter `shadow` até os dados passarem pelo preflight.
-- Aplicar retenção limitada e limite de armazenamento em configuração; falha de upload, espaço ou verificação deve bloquear novas ordens da estratégia, emitir alerta e preservar o estado local. O modo `shadow` pode registrar o incidente sem novas ordens.
-- Antes de ativar a campanha, restaurar um backup em diretório/ambiente separado, verificar hashes, ledger e reconciliação de conta. Se Parquet estiver incluído, verificar seus hashes; se não estiver, reconstruir a cache com fonte autorizada e repetir o preflight antes de liberar sinais/ordens. Repetir periodicamente. Um backup local no boot volume sozinho não é proteção suficiente contra perda/reclaim da VM.
-- **Medir, não prometer:** em cada restore drill, registrar `backup_created_at`, último evento confirmado no backup, `restore_started_at`, `restore_completed_at`, hashes esperados/obtidos, tamanho restaurado, itens ausentes e resultado da reconciliação. Calcular RPO observado (diferença entre o instante da falha simulada e o último estado consistente) e RTO observado (tempo da restauração até estado reconciliado). A V9 não fixa promessa de 15 minutos, pois a criação da VM depende de capacidade e serviços externos.
+- Falta de energia, queda da internet, reinício ou falha do computador podem interromper o serviço. Não há alta disponibilidade nem promessa de janela atendida; registrar `MISSED_WINDOW` e nunca executar catch-up.
+- Antes de M7, escolher e aprovar um destino de backup já disponível, separado fisicamente do host e sem gasto recorrente novo (por exemplo, mídia externa ou outro host já existente). Nuvem não é pressuposta nem aprovada por esta decisão.
+- Fazer backup consistente via API de backup do SQLite/checkpoint, configuração não secreta, ledger/eventos, relatórios, hashes e manifesto; usar compactação, criptografia e nomes versionados. Não incluir segredos. Dados de mercado brutos/derivados só entram se a auditoria confirmar permissão.
+- Aplicar retenção limitada e limite de armazenamento; falha de cópia, espaço ou verificação deve bloquear novas ordens da estratégia, emitir alerta e preservar o estado local. O modo `shadow` pode registrar o incidente sem novas ordens.
+- Restaurar em diretório/ambiente separado, verificar hashes, ledger e reconciliação de conta. Se Parquet não estiver incluído, reconstruir cache apenas por ingestão permitida e repetir o preflight. Backup no próprio host ou em disco interno do mesmo computador não protege contra falha/perda do host.
+- **Medir, não prometer:** em cada restore drill, registrar `backup_created_at`, último evento confirmado no backup, `restore_started_at`, `restore_completed_at`, hashes esperados/obtidos, tamanho restaurado, itens ausentes e resultado da reconciliação. Calcular RPO observado (diferença entre o instante da falha simulada e o último estado consistente) e RTO observado (tempo da restauração até estado reconciliado). A V9 não fixa prazo de recuperação: substituição do computador, energia, internet e serviços externos podem atrasar o retorno.
 - **Falha de recuperação:** manter timers/campanha desligados, marcar `RECOVERY_BLOCKED`, não enviar ordens novas e reconciliar conta Alpaca antes de decidir se uma posição ou ordem ficou aberta. Nunca reexecutar uma janela passada.
-- Se a VM ficar indisponível, a janela ausente vira `MISSED_WINDOW`, sem envio retroativo. Após recriar/recuperar a instância, conferir o último backup, recuperar estado e reconciliar conta Alpaca antes de reativar qualquer timer.
+- Após recuperação do host, conferir o último backup, recuperar estado e reconciliar conta Alpaca antes de reativar qualquer timer.
 
 ## 7. Checklist
 
-- [ ] Região home e recursos marcados Always Free.
-- [ ] Nenhum upgrade/recurso faturável.
+- [ ] Debian Trixie e Python 3.12 isolado verificados no host.
+- [ ] Recursos/disco, relógio, reinício e conectividade de saída verificados.
+- [ ] Sem serviço/timer do projeto habilitado; nenhuma credencial antes de M2a.
+- [ ] Acesso administrativo restrito à LAN ou mecanismo privado aprovado; nenhuma porta pública encaminhada.
+- [ ] Destino de backup externo ao host existe e não exige gasto recorrente novo.
 - [ ] Usuário sem privilégios, SSH e portas mínimas.
 - [ ] `config.yaml` validado, modo `paper`, `live_enabled=false`.
 - [ ] Campanha/ordens desabilitadas até aprovação.
@@ -85,38 +85,38 @@ A Oracle documenta que instâncias Always Free ociosas podem ser reclamadas: a i
 - [ ] Feed IEX rotulado e fonte/cobertura auditadas.
 - [ ] Relatório de prontidão aprovado; campanha autorizada explicitamente.
 
-## 8. Preflight M1-B (antes de criar qualquer recurso)
+## 8. Preflight M1-B (qualificação do host existente)
 
-**Estado:** `NOT_STARTED` — bloqueado até aprovação explícita do proprietário. Este é o único entregável de M1-B: nenhuma VM, VCN, bucket, IP ou chave foi criada, nenhum comando OCI executado, nenhuma credencial lida. `M1-B` é independente de `M1-A`: se a capacidade gratuita não existir, registrar `BLOCKED` (B-011) e manter o software validado; nunca resolver falta de capacidade com upgrade, Pay As You Go, trial ou recurso faturável.
+**Estado:** `NOT_STARTED` — bloqueado até evidências e aprovação do proprietário (B-017). A mudança de plano não comprova que o computador foi inspecionado/configurado: nenhum teste neste host, credencial, serviço ou timer foi executado por esta alteração documental. M1-B é independente de M1-A; se algum requisito do host ou backup externo não puder ser comprovado sem custo recorrente novo, manter `BLOCKED`.
 
-### 8.1 Evidências a coletar na Console (uma linha por item)
+### 8.1 Evidências a coletar no host
 
 | # | Item | Critério de aceite | Evidência exigida | Estado |
 |---|---|---|---|---|
-| 1 | Tenancy | modo **Always Free**, sem upgrade | captura da página de tenancy | PENDENTE |
-| 2 | Região | região **home** da tenancy | captura do seletor de região | PENDENTE |
-| 3 | Shape | rótulo literal `Always Free eligible` | captura da lista de shapes | PENDENTE |
-| 4 | OCPU/RAM | dentro de 1.500 OCPU-h e 9.000 GB-h mensais | captura do resumo da shape | PENDENTE |
-| 5 | Block storage | total (boot + volumes) dentro da cota gratuita | captura de storage | PENDENTE |
-| 6 | Custo | painel mostra `0.00` / Always Free | captura do resumo de preço | PENDENTE |
-| 7 | Rede | VCN/subnet mínima; sem porta de UI/administração exposta | captura de Security List | PENDENTE |
-| 8 | SSH | somente da origem do proprietário; chave privada nunca no repositório | captura de regra + confirmação | PENDENTE |
-| 9 | Usuário | serviço roda como usuário sem privilégios, nunca `root` | plano escrito | PENDENTE |
-| 10 | Timers | nenhuma unit `systemd` habilitada no M1 | `systemctl list-timers` vazio no host | PENDENTE |
-| 11 | Segredos | nenhum segredo no host antes de M2a | confirmação do proprietário | PENDENTE |
+| 1 | Sistema | Debian Trixie; registrar versão exata | saída sanitizada de `/etc/os-release` | PENDENTE |
+| 2 | Recursos/disco | CPU, RAM e espaço disponível suficientes para o escopo; sem limiar inventado | inventário local e espaço dos volumes usados | PENDENTE |
+| 3 | Python | runtime 3.12 isolado, sem substituir Python do sistema | versão do executável de ambiente | PENDENTE |
+| 4 | Persistência | inicialização/reinício não perde o diretório de dados esperado | checklist de restart e verificação offline | PENDENTE |
+| 5 | Relógio/rede | relógio sincronizado e saída HTTPS funcional para endpoints autorizados | estado local de sincronização e teste aprovado/sanitizado | PENDENTE |
+| 6 | Conta do serviço | usuário sem privilégios, sem shell/admin desnecessário | plano/permissões revisados localmente | PENDENTE |
+| 7 | Acesso | administração somente LAN/acesso privado; sem encaminhamento público | revisão do firewall/roteador sem dados sensíveis | PENDENTE |
+| 8 | Serviços/timers | nenhum serviço ou timer `swingtrade` habilitado | inspeção das units do projeto | PENDENTE |
+| 9 | Segredos | nenhum segredo no host antes de M2a | confirmação do proprietário | PENDENTE |
+| 10 | Backup | destino já disponível, separado do host, com espaço e sem gasto recorrente novo | teste de cópia/restauração sem dados sensíveis | PENDENTE |
+| 11 | Custo | custos incrementais de energia/internet considerados desprezíveis pelo proprietário; nenhum serviço cobrado | confirmação do proprietário e configuração sem cloud spend | PENDENTE |
 
 ### 8.2 Condições de bloqueio
 
-Registrar `M1-B BLOCKED` (sem provisionar e sem alternativa paga) se: shape indisponível na região home ou `Out of host capacity`; qualquer recurso sem o rótulo `Always Free eligible`; Console mostrando preço diferente de zero; cota de block storage/Object Storage insuficiente; ou necessidade de expor porta administrativa à Internet.
+Registrar `M1-B BLOCKED` se: sistema/Python exigidos não forem verificáveis sem substituir Python do sistema; recursos ou persistência forem insuficientes; não houver conectividade de saída necessária; acesso administrativo exigir porta pública; ou não houver destino de backup externo já disponível sem gasto recorrente novo. Não resolver bloqueios comprando hardware ou contratando serviço.
 
 ### 8.3 Ordem de execução (somente após aprovação)
 
-1. Proprietário aprova os 11 itens acima, um a um.
-2. Criar apenas a VM elegível e a rede mínima; não criar bucket no M1 (isso é M6).
-3. Instalar Python 3.12 e o pacote; rodar `swingtrade validate-config` e `swingtrade calendar-check` como smoke test local (offline).
+1. Obter aprovação do proprietário para o plano de inspeção do host e do backup; não alterar firmware/roteador nem instalar serviços pagos.
+2. Coletar as evidências locais da tabela, sanitizando saídas e removendo nomes de usuário, IPs e dados privados desnecessários.
+3. Executar `swingtrade doctor`, `swingtrade calendar-check` e `pytest -m "safety or meta"`; verificar ambiente Python 3.12 e persistência sem rede/ordens.
 4. **Não** habilitar timers, serviços ou campanha; não inserir credenciais.
-5. Registrar no relatório do milestone: região, shape, OCPU/RAM, storage, custo exibido, endereço privado, política de SSH e confirmação de timers desligados.
+5. Registrar Debian, hardware/espaço relevante, Python, persistência, relógio/rede, política de acesso, destino externo e confirmação de serviços/timers desligados.
 
 ### 8.4 O que M1-B não faz
 
-Não conecta à Alpaca, não lê credenciais, não baixa dados de mercado; não cria `systemd` units nem cron; não configura backup (M6) nem campanha (M7); não promete disponibilidade (a VM Always Free pode ser reclamada por ociosidade).
+Não conecta à Alpaca, não lê credenciais, não baixa dados de mercado; não cria `systemd` units nem cron; não configura o backup operacional nem os drills de restore (M6); não autoriza campanha (M7); não promete disponibilidade de energia, internet ou host.

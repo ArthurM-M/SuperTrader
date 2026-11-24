@@ -41,10 +41,10 @@ antes de alterar uma decisão existente. Classificação e lista reservada:
 
 - Somente `backtest`/`paper`. `live` é rejeitado; não há adaptador/caminho de ordem real. Cliente Alpaca paper usa `paper=True` e host fixo.
 - Campanha e ordens paper começam desabilitadas; read-only, teste de ordem e campanha contínua exigem aprovações humanas distintas.
-- Hospedagem só Oracle Always Free; orçamento recorrente cloud/dados/runtime USD 0. Sem upgrade, trial, fallback pago ou serviço faturável; sem capacidade gratuita, pare.
+- Hospedagem no servidor doméstico Debian Trixie aprovado pelo proprietário. Não contratar nuvem, dados ou serviços pagos nem iniciar trials; energia e internet domésticas incrementais são consideradas desprezíveis pelo proprietário e não são quantificadas. Sem recurso local ou armazenamento externo apropriado, pare e registre o bloqueio.
 - Segredos (Alpaca paper, tokens de dados aprovados) só no host, em arquivo protegido, fora do repositório; nunca em chat/Cline, config, logs, exportações ou Git. Chave do provedor do Cline é separada e pode custar.
 - Sem runtime de IA; não instalar cliente nem fazer chamadas IA. Sem fila distribuída ou framework multiprovedor na V9.
-- Não prometer recuperação Oracle em prazo fixo; medir RPO/RTO em drills. Campanha depende de backup/restore e reconciliação aprovados. Não gerar carga artificial contra reclaim.
+- Disponibilidade do servidor e da conexão doméstica não é garantida; medir RPO/RTO em drills, sem prazo prometido. Campanha depende de backup fora do host, restore e reconciliação aprovados. Não expor administração à Internet.
 - Não contornar `HALT`, `KILL`, reconciliação, estados de ordem desconhecidos, limites de risco ou política de caixa. Timeout não é rejeição.
 - Quotas: nenhum backfill em lote sem limites confirmados e preflight; parar na margem e nunca rotacionar contas/chaves.
 

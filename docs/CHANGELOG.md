@@ -16,13 +16,20 @@ Sem alteração de matemática, thresholds, gates, `config.yaml` ou comportament
 - **Delegação de decisões:** D-039 `APPROVED` define a implementação técnica delegada ao agente (módulos, nomes, testes, refactor sem mudança de comportamento, simplificação de docs/estado/CLI) e as decisões reservadas ao proprietário; D-001..D-038 permanecem inalteradas.
 - **Verificação:** 345 testes offline; `ruff`, `ruff format --check` e `mypy` limpos; `config.yaml` inalterado.
 
+## Hospedagem doméstica Debian Trixie — 24/11/2026
+
+- D-040 substitui o plano Oracle Always Free pelo computador doméstico Debian Trixie. Custos incrementais domésticos de energia/internet são considerados desprezíveis pelo proprietário e não quantificados; `cloud_spend_usd` continua zero como gasto de nuvem, não como declaração de custo físico total.
+- M1-B agora qualifica o host real e permanece não iniciado até coleta de evidências; B-011 foi superseded por B-017. Nenhum host, credencial, serviço ou timer foi testado/configurado nesta mudança documental.
+- M6 requer backup fora do host, em destino já disponível sem gasto recorrente aprovado, restore isolado e reconciliação. A indisponibilidade doméstica resulta em `MISSED_WINDOW`, sem catch-up.
+- Relatórios de M1 anteriores permanecem intactos como evidência histórica do plano OCI; o caminho `ORACLE_FREE_RUNBOOK.md` foi mantido para preservar links, mas seu conteúdo normativo atual é o runbook Debian.
+
 ## M1-A — implementado e aceito (24/10/2026)
 
 - M1-A aprovado; `M1A-01..M1A-26` `PASS` com testes permanentes (matriz em `reports/M1_EVIDENCE.md`).
 - Correção funcional: `effective_as_of` aplica `cancels_version_key` à versão atingida, preservando histórico, versões independentes e falhando explícito em referência inválida (`CANCEL_TARGET_*`, D-038).
 - Entregas: PIT (`available_at`/`known_as_of`/`effective_as_of`, cancelamentos, guarda de look-ahead); registry de identidade em SQLite; ações corporativas; Parquet write-once com manifestos; publicação transacional; calendário NYSE congelado; scheduler idempotente (`MISSED_WINDOW`, `ABANDONED`, sem catch-up); schema v1→v2; CLI read-only (`calendar-check`, `schedule-plan`, `datasets-verify`).
 - Evidência: 310 testes offline; `ruff`, formatação e `mypy` limpos; `config.yaml` inalterado.
-- `M1-B` permanece `NOT_STARTED` (`B-011` `BLOCKING`); nenhum recurso, credencial ou custo.
+- Naquele aceite, `M1-B` permanecia `NOT_STARTED` (`B-011` `BLOCKING`); nenhum recurso, credencial ou custo. D-040 depois substituiu o bloqueio OCI.
 
 ## M0 — implementado e aceito (24/10/2026)
 

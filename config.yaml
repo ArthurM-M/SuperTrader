@@ -19,8 +19,8 @@ broker:
 
 budget:
   external_data_spend_usd: 0.0
-  cloud_spend_usd: 0.0 # OCI Always Free somente; nenhum recurso pago
-  cloud_provider: "oracle_cloud_always_free"
+  cloud_spend_usd: 0.0 # Sem gasto de nuvem; energia/internet domésticas não quantificadas
+  cloud_provider: "self_hosted_debian_trixie"
   paid_fallback_allowed: false
 
 data:
@@ -154,10 +154,10 @@ paper:
   no_catch_up_orders: true # Nunca submeter ordens retroativamente
 
 backup:
-  provider: "oci_object_storage_always_free"
-  enabled: false # Habilitar somente em M6, após bucket/limites aprovados
-  bucket_name: "" # Nome não é segredo; vazio bloqueia campanha
-  max_storage_gb: 18.0 # margem abaixo da quota aplicável; monitorar consumo real
+  provider: "owner_managed_external_media"
+  enabled: false # Habilitar somente em M6, após destino/limites aprovados
+  destination: "" # Definido e aprovado em M6; vazio bloqueia campanha
+  max_storage_gb: 18.0 # Limite máximo; M6 deve confirmar que cabe no destino
   retention_days: 30
   include_secrets: false
   include_raw_market_data: false # só após auditoria de licença e necessidade

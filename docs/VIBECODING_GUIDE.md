@@ -88,7 +88,7 @@ Isso não significa necessariamente que o código está ruim. Pode significar qu
 1. Abra o painel da Alpaca e selecione a conta **Paper**, não Live.
 2. Confirme que o saldo está alinhado a `risk.initial_cash_usd` (US$ 900 na configuração-base) ou aprove uma mudança registrada.
 3. Peça ao Cline para explicar o plano M2a: quais endpoints read-only serão consultados e como provar que nenhuma ordem será enviada.
-4. Só depois de aprovar esse plano, entre por SSH no servidor Oracle e insira as chaves no arquivo protegido `/etc/swingtrade/paper.env` seguindo `ORACLE_FREE_RUNBOOK.md`.
+4. Só depois de aprovar esse plano, entre no servidor doméstico Debian por um método privado aprovado e insira as chaves no arquivo protegido `/etc/swingtrade/paper.env` seguindo `ORACLE_FREE_RUNBOOK.md`.
 5. As variáveis permitidas são `ALPACA_PAPER_KEY_ID` e `ALPACA_PAPER_SECRET_KEY`. O arquivo deve ter permissões restritas ao usuário do serviço.
 6. Faça você mesmo a inserção no servidor. Nunca cole a linha real no Cline nem peça que ele leia o arquivo de segredo.
 7. Rode o comando de teste aprovado e compartilhe com o Cline apenas a saída **sanitizada**, sem cabeçalhos de autenticação, chaves, saldo que você não queira divulgar ou identificadores sensíveis.
@@ -213,21 +213,21 @@ Se a conclusão for “não existe fonte gratuita suficiente”, a decisão corr
 
 ---
 
-## 7. Oracle Always Free: aprovação antes de criar recursos
+## 7. Servidor doméstico Debian Trixie: preflight antes do deploy
 
-Antes de clicar em “Create”, o Cline deve listar os recursos OCI propostos e indicar o custo apresentado pela Console. Você deve conferir região, forma, disco/boot volume, IP, armazenamento de objetos e tráfego. Se qualquer item não estiver claramente elegível como Always Free ou a Console indicar faturamento, não criar.
+Antes de instalar o runtime, o Cline deve propor o preflight do computador Debian Trixie real: versão do sistema, recursos e disco disponíveis, Python 3.12 isolado, sincronização de relógio, reinício, conectividade de saída, usuário de serviço, acesso privado e destino de backup fora do host. Não substituir o Python do sistema. Não contratar serviços, comprar hardware, encaminhar portas administrativas nem expor UI à Internet. Custos domésticos incrementais de energia/internet são considerados desprezíveis pelo proprietário, sem quantificação.
 
-Após o deploy, confira:
+Antes de M1-B ser aceito, confira:
 
 - usuário do sistema sem privilégios e SSH com chave protegida;
 - nenhuma porta administrativa exposta ao público;
 - timers inicialmente desligados;
-- backup num bucket privado dentro da quota gratuita confirmada;
-- restore testado em diretório/ambiente separado;
+- destino de backup externo ao host, já disponível e sem gasto recorrente aprovado;
+- restore testado em diretório/ambiente separado em M6;
 - RPO/RTO medidos e apresentados como observações, não garantias;
 - após recovery, reconciliação com Alpaca antes de reativar qualquer campanha.
 
-A Oracle pode reclamar instâncias ociosas. Não gere carga falsa para evitar isso. O sistema precisa tolerar uma janela perdida, registrar `MISSED_WINDOW`, não enviar ordens atrasadas e reconstruir seu estado a partir de backup + reconciliação.
+A máquina, energia e internet domésticas podem ficar indisponíveis. O sistema precisa tolerar janela perdida, registrar `MISSED_WINDOW`, não enviar ordens atrasadas e reconstruir seu estado a partir de backup + reconciliação.
 
 ---
 
@@ -240,7 +240,7 @@ aqui para não divergirem. Do ponto de vista de quem revisa um relatório, basta
 - nenhum caminho `live`, nenhuma ordem enviada sem autorização específica;
 - nenhuma mudança de threshold/sizing/custo/universo/benchmark/fill/gate para obter aprovação;
 - nenhum resultado negativo apagado ou reescrito;
-- nenhuma promessa de lucro, de fidelidade de fill ou de disponibilidade Oracle.
+- nenhuma promessa de lucro, de fidelidade de fill ou de disponibilidade doméstica.
 
 Se o relatório não demonstrar isso, o milestone não é aprovado.
 

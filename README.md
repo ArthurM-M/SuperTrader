@@ -1,8 +1,8 @@
 # Sistema Quantitativo de Swing Trade — V9
 
-**Objetivo:** operar campanhas agendadas de paper trading via Alpaca, colher evidências operacionais e pesquisar uma estratégia quantitativa sem assumir rentabilidade. Runtime planejado na Oracle Cloud Always Free, custo recorrente de US$ 0. A V9 não possui caminho `live`.
+**Objetivo:** operar campanhas agendadas de paper trading via Alpaca, colher evidências operacionais e pesquisar uma estratégia quantitativa sem assumir rentabilidade. Runtime planejado em servidor doméstico com Debian Trixie; não há gasto recorrente de nuvem ou serviços previsto. O proprietário considera desprezíveis os custos domésticos incrementais de energia e internet, que não são quantificados no orçamento do projeto. A V9 não possui caminho `live`.
 
-> **Status:** pacote de especificações, configuração e runbooks. M0 (guardrails/config/ledger) e M1-A (PIT, Parquet, calendário, scheduler) implementados e aceitos em 24/10/2026; M1-B (host Oracle) bloqueado até aprovação. **Estado consultável:** `swingtrade status` (JSON determinístico) ou [`project_state.yaml`](project_state.yaml). Trabalhe um milestone por vez, com `docs/VIBECODING_GUIDE.md`.
+> **Status:** pacote de especificações, configuração e runbooks. M0 (guardrails/config/ledger) e M1-A (PIT, Parquet, calendário, scheduler) implementados e aceitos em 24/10/2026; M1-B (qualificação do host Debian) permanece bloqueado até preflight e aprovação. **Estado consultável:** `swingtrade status` (JSON determinístico) ou [`project_state.yaml`](project_state.yaml). Trabalhe um milestone por vez, com `docs/VIBECODING_GUIDE.md`.
 
 ## Comece aqui
 
@@ -36,7 +36,7 @@ pytest -m "safety or meta"        # mínimo obrigatório em qualquer milestone
 | [`docs/INVARIANTS.md`](docs/INVARIANTS.md) | classes de valor (congelado/configurável/guardrail) e quem decide cada mudança (D-039) |
 | [`docs/ERROR_CODES.md`](docs/ERROR_CODES.md) | catálogo compacto de erros (`swingtrade error-codes`) |
 | [`docs/VIBECODING_GUIDE.md`](docs/VIBECODING_GUIDE.md) | passo a passo com o Cline e checkpoints de aprovação |
-| [`docs/ORACLE_FREE_RUNBOOK.md`](docs/ORACLE_FREE_RUNBOOK.md) | deploy Oracle, preflight M1-B, credenciais, backup e recuperação |
+| [`docs/ORACLE_FREE_RUNBOOK.md`](docs/ORACLE_FREE_RUNBOOK.md) | runbook atual do servidor Debian doméstico (o nome do arquivo foi mantido para preservar referências históricas) |
 | [`docs/GUI_SPEC.md`](docs/GUI_SPEC.md) | especificação futura da interface (sem código antes de I1) |
 | [`docs/DATA_SOURCE_AUDIT.md`](docs/DATA_SOURCE_AUDIT.md) | provedores, dados PIT, licenças, quotas e cobertura |
 | [`docs/decisions.md`](docs/decisions.md) | decisões aprovadas, bloqueios e pré-registros |
@@ -59,8 +59,8 @@ Um gate não substitui outro. `PASS_EXPLORATORY` é resultado do procedimento de
 Contrato normativo completo em [`AGENTS.md`](AGENTS.md); abaixo, o resumo.
 
 - Sem `live`, sem rotas de ordens reais.
-- Custo recorrente US$ 0: sem upgrades, trials ou fallback pago; sem contornar quotas.
+- Sem gasto recorrente de nuvem/serviços: sem upgrade, trial ou fallback pago; energia e internet domésticas incrementais são consideradas desprezíveis pelo proprietário e não são quantificadas.
 - SQLite é a fonte operacional canônica; Parquet guarda séries/snapshots; CSV é exportação.
 - Campanha e ordens desligadas por padrão; nenhuma ativação automática.
 - Lockbox `2025-07-01..2026-10-23` exige auditoria de contaminação e pode não ser independente.
-- Oracle Free não é disponibilidade garantida; backup/restore e reconciliação são pré-requisitos.
+- Disponibilidade doméstica não é garantida; backup externo ao host, restore e reconciliação são pré-requisitos.

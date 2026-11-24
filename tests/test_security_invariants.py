@@ -224,7 +224,7 @@ def _forbidden(module: str) -> bool:
     return any(module == item or module.startswith(f"{item}.") for item in FORBIDDEN_IMPORTS)
 
 
-EXPECTED_CONFIG_SHA256 = "f55a798656b1d327669f4345e987f7e341c518d0b65db6a6fd0c58ba09bc743a"
+EXPECTED_CONFIG_SHA256 = "5430f460b4701044a3b7dbd5b24cc2f4859143e6f093e8fdb23e16cc83d2a4d1"
 
 
 def test_m1_code_does_not_open_network_or_manage_services() -> None:

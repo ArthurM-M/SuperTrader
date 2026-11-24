@@ -1,6 +1,6 @@
 # Plano de implementação V9 — paper trading, pesquisa e evidências
 
-**Versão:** V9 · 24/10/2026. Um milestone por tarefa, com testes e checkpoint humano. Runtime inicial na Oracle Cloud Always Free; custo recorrente de dados, hospedagem e serviços = US$ 0. Este pacote contém documentação, não o motor Python implementado.
+**Versão:** V9 · atualizado em 24/11/2026. Um milestone por tarefa, com testes e checkpoint humano. Runtime planejado em servidor doméstico Debian Trixie, sem gasto recorrente de nuvem ou serviços; os custos domésticos incrementais de energia e internet são considerados desprezíveis pelo proprietário e não são quantificados. Este pacote contém documentação, não o motor Python implementado.
 
 ## Princípios
 
@@ -17,19 +17,19 @@
 
 ```text
 M0  guardrails + config + ledger + testes sem rede
- -> M1  modelos PIT + storage + calendário/scheduler + host OCI mínimo (timers desligados)
+ -> M1  modelos PIT + storage + calendário/scheduler + qualificação do host Debian (timers desligados)
  -> M2a Alpaca Paper read-only no host aprovado
  -> M2b uma ordem paper limitada controlada + cancelamento
  -> M2c auditoria e seleção de fontes de dados gratuitas
  -> M3  matemática/estratégia de referência e testes sintéticos
  -> M4  risco + backtest + métricas + gates científicos
  -> M5  integração do motor com paper + eventos/métricas; campanha ainda desligada
- -> M6  hardening Oracle + backup/restore + recuperação; timers desligados
+ -> M6  hardening do host doméstico + backup/restore + recuperação; timers desligados
  -> M7  campanha shadow; depois, aprovação separada para paper_execution
  -> I1  cockpit -> I2 operação paper -> I3 pesquisa/auditoria/exportação
 ```
 
-M1 pode preparar apenas uma VM elegível Always Free e um ambiente mínimo; não habilitar timers nem guardar credenciais. M2a/M2b rodam no host alvo depois de aprovação, para provar conectividade e compatibilidade real sem esperar pela pesquisa quantitativa. Se a Oracle não fornecer capacidade gratuita, não provisionar recurso pago: registrar `BLOCKED`.
+M1-B qualifica o computador doméstico real, sem habilitar timers nem guardar credenciais. M2a/M2b rodam nesse host depois de aprovação, para provar conectividade e compatibilidade real sem esperar pela pesquisa quantitativa. A indisponibilidade da máquina, energia ou internet deve gerar `MISSED_WINDOW`, sem execução retroativa.
 
 G1 pleno permanece impossível sem os requisitos `FORMAL` e `QUOTE_TRADE`; o lockbox histórico permanece fechado até auditoria de contaminação. `DATA_READINESS`, `SCIENTIFIC_GATE` e `PAPER_OPERATIONAL_GATE` são avaliações separadas; `PASS_EXPLORATORY` não pode ser fixado como objetivo nem ativado por configuração. Se houver risco de look-ahead, dados inválidos, estado de ordem desconhecido ou falha de segurança, operar apenas `shadow`, sem ordens da estratégia.
 
@@ -41,13 +41,17 @@ G1 pleno permanece impossível sem os requisitos `FORMAL` e `QUOTE_TRADE`; o loc
 
 **Você aprova:** escopo da hipótese, capital de referência de US$ 900, configuração inicial sem ordens e lista de tabelas/eventos. Nenhuma chave necessária.
 
-## M1 — Modelos PIT, persistência, calendário e host OCI mínimo
+## M1 — Modelos PIT, persistência, calendário e qualificação do host
 
-**Escopo:** entidades com `effective_at/published_at/available_at/ingested_at`, `as_of(t)`, identidade de instrumentos, ações corporativas, Parquet, calendário NYSE/DST/early close e scheduler idempotente. Confirmar região home/capacidade Always Free. Se disponível, preparar VM mínima e segura para os testes Alpaca seguintes: usuário sem privilégios, SSH restrito, projeto sem segredos, sem serviço/timer ativo e sem exposição de UI.
+**Escopo M1-A (aceito):** entidades com `effective_at/published_at/available_at/ingested_at`, `as_of(t)`, identidade de instrumentos, ações corporativas, Parquet, calendário NYSE/DST/early close e scheduler idempotente.
+
+**Escopo M1-B (pendente):** qualificar o computador doméstico Debian Trixie para os testes seguintes. Registrar hardware/armazenamento disponíveis, versão exata do Debian e Python 3.12 isolado sem substituir o Python do sistema, boot/restart, espaço livre, relógio sincronizado e conectividade de saída. Confirmar usuário de serviço sem privilégios, projeto sem segredos, ausência de serviços/timers habilitados, administração restrita à LAN ou acesso privado já aprovado, sem encaminhamento de portas nem UI exposta. Identificar destino de backup separado do host; nenhum segredo será inserido nesta etapa.
 
 **Aceite:** injeção de dado futuro recusada; revisões não alteram consultas históricas antigas; DST/feriados/early close testados; uma etapa por sessão no máximo uma vez; janela perdida vira `MISSED_WINDOW`, sem catch-up; config/banco persistem após restart; nenhuma porta administrativa exposta.
 
-**Você aprova:** forma, região, volume, rede e custo que a Console mostra. Só continuar se cada recurso for `Always Free eligible`; sem capacidade gratuita, parar.
+**Aceite M1-B:** evidências sanitizadas dos itens acima; `swingtrade doctor`, `swingtrade calendar-check` e testes offline passam no host; serviço permanece desabilitado, sem credenciais, portas públicas ou timers. O destino de backup deve ser fora do computador e estar disponível sem novo gasto recorrente; sem meio independente de backup, manter o projeto bloqueado.
+
+**Você aprova:** o computador e o método de acesso/backup antes de testes no host. Não comprar hardware/serviço, abrir portas públicas ou armazenar credenciais nesta etapa.
 
 ## M2a — Alpaca Paper read-only
 
@@ -99,13 +103,13 @@ G1 pleno permanece impossível sem os requisitos `FORMAL` e `QUOTE_TRADE`; o loc
 
 **Você aprova:** mapeamento campo→fonte, o que é financeiro versus operacional, limiares de alerta e amostra do relatório.
 
-## M6 — Hardening Oracle Free, backup/restore e recuperação
+## M6 — Hardening do host doméstico, backup/restore e recuperação
 
-**Escopo:** serviço sob usuário sem privilégios, arquivo protegido de segredos, limites RAM/disco, rotação de logs, watchdog simples, backup privado em Object Storage elegível Always Free, política de retenção/cota, restore em diretório separado e timers `systemd oneshot` desabilitados. Não gerar carga artificial para impedir reclaim da VM.
+**Escopo:** serviço sob usuário sem privilégios, arquivo protegido de segredos, limites RAM/disco, rotação de logs, watchdog simples, backup consistente em mídia/host fisicamente separado do servidor, política de retenção/cota, restore em diretório separado e timers `systemd oneshot` desabilitados. O destino deve ser uma opção já disponível e sem gasto recorrente aprovado; cópia local no mesmo host não qualifica como backup externo. Não expor serviço administrativo à Internet.
 
-**Aceite:** VM/volumes/bucket explicitamente elegíveis Always Free; backup consistente e restore verificam hashes/ledger; retenção cabe na cota; segredo não entra no backup; heartbeat stale detectado; restart recupera sem duplicação; divergência, backup/restore falho ou estado desconhecido bloqueia novas ordens; timers continuam desabilitados no fim do milestone. Registrar duração observada de restore e instante do último estado consistente (RTO/RPO observados), sem promessa fixa. Reconciliação de ordens, posições e fills com a Alpaca deve passar antes de reativar timers.
+**Aceite:** backup consistente e restore verificam hashes/ledger; retenção cabe no destino; segredo não entra no backup; heartbeat stale detectado; restart recupera sem duplicação; divergência, backup/restore falho ou estado desconhecido bloqueia novas ordens; timers continuam desabilitados no fim do milestone. Registrar duração observada de restore e instante do último estado consistente (RTO/RPO observados), sem promessa fixa. Reconciliação de ordens, posições e fills com a Alpaca deve passar antes de reativar timers. Perda de energia, conexão ou host produz janela perdida sem catch-up.
 
-**Você aprova:** configuração final OCI, permissões, acesso, retenção, restore e ausência de custo. Oracle pode reclamar VM ociosa; essa disponibilidade não é garantida.
+**Você aprova:** permissões, método de acesso, destino/retenção de backup, restore e ausência de gasto recorrente; continuidade elétrica e de internet não é garantida.
 
 ## M7 — Campanha e evidências
 
