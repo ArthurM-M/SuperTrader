@@ -165,7 +165,7 @@ O `JobManager` usa allowlist de comandos e argumentos, IDs determinísticos/úni
 - [Streamlit — local app architecture](https://docs.streamlit.io/develop/concepts/architecture/run-your-app)
 
 
-## 10. Integração com gates V9 e diagnóstico de atribuição
+## 11. Integração com gates V9 e diagnóstico de atribuição
 
 - Exibir `PASS_EXPLORATORY` em destaque sem confundi-lo com `PASS`; explicar que só autoriza investigação/paper e que dados `EXPLORATORY` ou `BAR_PROXY` nunca autorizam capital real. `G3` é `INACTIVE_NO_LIVE_PATH`.
 - Apresentar métricas financeiras, bootstrap, DSR e resultado dos gates diretamente do motor/relatório imutável; a UI não calcula, arredonda para aprovar ou reinterpreta o estado.

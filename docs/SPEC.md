@@ -16,38 +16,13 @@
 6. **Disponibilidade não garantida no Oracle Free:** jobs podem perder janelas por indisponibilidade/reclaim de instância; não há alta disponibilidade. Não gerar carga artificial para evitar reclaim. O sistema registra `MISSED_WINDOW`, não executa catch-up e depende de backup externo gratuito validado para preservar estado.
 7. **Rigor quantitativo preservado:** régua congelada, resíduos distintos, 17 features, variantes S0–S8, custos, benchmarks e protocolo estatístico continuam normativos.
 
-### Mudanças V8 → V9
+### Histórico de mudanças
 
-- D-020 passa a exigir um ledger de quotas e um preflight antes de backfill/ingestão em lote; a cota da Tiingo nunca é contornada por contas, nem por redução silenciosa do universo.
-- D-019 passa a exigir backup externo privado, validação de hashes, medição de RPO/RTO em teste e reconciliação completa antes de reativar campanha após recuperação; nenhum prazo de restauração é garantido pela OCI.
-- D-021 recebe uma proposta pré-registrável de placebo OU com unidade de análise independente, intervalo binomial exato e controles positivos; a execução oficial permanece bloqueada até aprovação humana do protocolo completo.
-- A prontidão operacional, a qualidade dos dados e o resultado científico continuam sendo gates distintos. `PASS_EXPLORATORY` é resultado calculado, não uma meta configurável.
-- O sizing normativo de 25% por ativo é preservado; os relatórios de stress corrigem a aritmética de gaps e deixam explícito que o stop end-of-day não limita a perda noturna.
-- O teste de ordens fracionárias `limit/day` segue obrigatório, sem presumir aceitação/rejeição e sem fallback silencioso para `market`.
-- O `VIBECODING_GUIDE.md` foi refeito como roteiro para iniciantes, com o que fazer, o que analisar, como aprovar e quando inserir credenciais em cada milestone.
-- Novos campos de configuração registram quotas, ensaio placebo e cenários de gap sem habilitar ordens/campanhas por padrão.
+O histórico de versões (V7→V8, V8→V9) e o detalhamento de cada mudança estão em [`CHANGELOG.md`](CHANGELOG.md).
 
-### Histórico de mudanças V7 → V8
+## Relação com os demais documentos
 
-- Paper trading agendado e coleta contínua de evidências operacionais passam a ser o objetivo operacional central.
-- Monólito modular; serviços distribuídos, framework genérico de provedores e runtime de IA são adiados/removidos da base.
-- Oracle Always Free como único alvo de hospedagem inicial; scheduler respeita `America/New_York`, DST e early close e não submete ordens retroativas.
-- SQLite passa a ser canônico para estado/campanhas/eventos/experimentos; CSV é exportação e Parquet guarda séries/snapshots.
-- A coleta paper é independente da aprovação científica de G1, com classificação de campanha e aprovação humana explícita.
-- `config.yaml` passa a existir como fonte única dos parâmetros; a cópia embutida na SPEC é removida.
-- Datas do lockbox seguem SPEC/VALIDATION (`2025-07-01` a `2026-10-23`); a independência continua não comprovada até auditoria de contaminação.
-- Feed IEX da conta Paper Only é separado dos requisitos SIP/QUOTE_TRADE da validação `FORMAL`.
-
-## Como este arquivo se relaciona com os demais
-
-- `AGENTS.md`: contrato resumido do agente e limites de segurança (deve repetir a proibição de `live`, §1.6).
-- `VALIDATION_SPEC.md`: fonte de verdade de métricas, inferência e gates; `config.yaml` contém valores numéricos congelados e testes devem detectar divergências.
-- `IMPLEMENTATION_PLAN.md`: milestones, ordem de trabalho e testes de aceite.
-- `GUI_SPEC.md`: requisitos da interface e contrato de integração; não altera o motor quantitativo.
-- `docs/DATA_SOURCE_AUDIT.md`: auditoria obrigatória de fontes, cobertura, licença e fidelidade.
-- `docs/decisions.md`: decisões aprovadas, pendências e aprovações humanas; não substitui regras normativas.
-
-As referências cruzadas internas desta SPEC são normativas para a V9. Métricas e critérios estatísticos estão detalhados em `VALIDATION_SPEC.md`; `config.yaml` é a única fonte dos valores numéricos.
+O mapa único de autoridade documental está no [`README.md`](../README.md). Resumo: `config.yaml` = valores numéricos; `VALIDATION_SPEC.md` = métricas e gates; `IMPLEMENTATION_PLAN.md` = milestones e aceites; `decisions.md` = decisões/bloqueios; `DATA_SOURCE_AUDIT.md` = evidências de fontes.
 
 ## Princípios normativos
 
@@ -120,20 +95,9 @@ Python 3.12; NumPy; SciPy; Statsmodels; Polars; LightGBM; Pydantic v2 nas fronte
 6. Depois da avaliação, o lockbox passa a ser OOS comum inspecionado. Qualquer mudança posterior é nova hipótese e só pode ser confirmada em período forward.
 7. O lockbox só pode ser aberto para candidato a `PASS` após freeze e auditoria de independência; `PASS_EXPLORATORY` não o abre e deixa C13 como `NOT_ASSESSED` (`VALIDATION_SPEC.md` §7).
 
-### 1.8 Ordem de implementação obrigatória
+### 1.8 Ordem de implementação
 
-- **M0 — guardrails:** schema `config.yaml`, bloqueio estrutural de `live`, host paper fixo, ledger de campanhas/experimentos, trava de lockbox/períodos, instância única, hashes e estados G1.
-- **M1 — base PIT e ambiente mínimo:** contratos de dados, storage, calendário/scheduler idempotente e, se disponível, VM de teste explicitamente Always Free, sem segredos nem timers ativos.
-- **M2a/M2b — prova antecipada da Alpaca Paper:** primeiro leitura read-only; depois, com autorização independente, uma ordem fracionária limitada controlada e cancelamento. Executar no host aprovado, sem estratégia e sem campanha.
-- **M2c — auditoria das fontes gratuitas:** quotas/licenças/histórico/timestamps/cobertura, incluindo volume para liquidez, quotes/trades históricos e constituintes/setores PIT. Conta Paper Only usa IEX; não converter IEX em SIP nem declarar `FORMAL` sem evidência.
-- **M3 — núcleo matemático:** régua congelada, ADF de referência/equivalência, filtros, `BAR_PROXY`, features e harness do placebo OU; a avaliação oficial do placebo depende da aprovação D-021.
-- **M4 — avaliação científica:** risco, backtester, benchmark DTB3, placebos, calibração, gaps de estresse, gates, freeze/lockbox e relatórios. Resultado negativo não impede evidência operacional, mas impede alegações de vantagem.
-- **M5 — integração paper e coleta:** mesma lógica decisória, ledger de eventos, métricas diárias e modo `shadow`; campanha/ordens desabilitadas.
-- **M6 — operação robusta:** Oracle Always Free, backup/restore, watchdog, restart/reconciliação e timers desabilitados por padrão.
-- **M7 — campanha:** executar `shadow` primeiro; `paper_execution` só mediante aprovação humana separada, preflight aprovado e registro da campanha.
-- **Fase UI — I1/I2/I3:** cockpit, operação e pesquisa/auditoria após motor, ledger e recuperação estáveis.
-
-A integração da conta paper é deliberadamente antecipada para revelar problemas de acesso/API antes do investimento na matemática. Ela não contorna o gate de dados e segurança: ordem controlada é uma exceção de teste explicitamente autorizada, não uma ordem gerada pela estratégia. Nenhum milestone inicia automaticamente.
+A ordem obrigatória (M0→M1→M2a→M2b→M2c→M3→M4→M5→M6→M7→I1–I3), seus escopos e aceites estão em [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md). Nenhum milestone inicia automaticamente. A integração da conta paper é antecipada de propósito para revelar problemas de acesso/API antes da matemática; a ordem controlada de M2b é exceção de teste autorizada, não uma ordem gerada pela estratégia.
 ---
 
 ## 2. Dados, disponibilidade temporal e universo
@@ -154,7 +118,7 @@ Todos os registros têm, quando aplicável:
 
 ### 2.2 Fontes candidatas gratuitas/comunitárias — sujeitas a auditoria em M2c
 
-Os nomes de provedores abaixo são candidatos, não compromissos de disponibilidade. O estado de cada endpoint, licença, plano, histórico, feed e limite precisa ser registrado em [`docs/DATA_SOURCE_AUDIT.md`](docs/DATA_SOURCE_AUDIT.md). Não considere a fonte validada antes do teste de integração.
+Os nomes de provedores abaixo são candidatos, não compromissos de disponibilidade. O estado de cada endpoint, licença, plano, histórico, feed e limite precisa ser registrado em [`DATA_SOURCE_AUDIT.md`](DATA_SOURCE_AUDIT.md). Não considere a fonte validada antes do teste de integração.
 
 A configuração de provedores é uma hipótese operacional sujeita a auditoria, não garantia de cobertura. O agente deve registrar URL oficial, data de consulta, versão/commit, licença, campos, limites, exemplos de resposta e teste de integração em `docs/DATA_SOURCE_AUDIT.md` antes de classificar uma fonte como validada.
 
@@ -528,7 +492,7 @@ A validação, o benchmark, as métricas, o bootstrap, as variações de sensibi
 
 ## 11. Configuração: contrato normativo
 
-A fonte única dos valores numéricos é [`config.yaml`](config.yaml). Esta SPEC define semântica, unidades e invariantes; `VALIDATION_SPEC.md` define cálculos e gates. Testes de consistência devem falhar se valores congelados divergirem entre os arquivos; não duplicar YAML aqui.
+A fonte única dos valores numéricos é [`config.yaml`](../config.yaml). Esta SPEC define semântica, unidades e invariantes; `VALIDATION_SPEC.md` define cálculos e gates. Testes de consistência devem falhar se valores congelados divergirem entre os arquivos; não duplicar YAML aqui.
 
 Requisitos do validador:
 
@@ -557,17 +521,10 @@ Promovido a relatório na V7: tamanho efetivo por datas únicas de entrada no tr
 
 ## 13. Mapa de autoridade documental
 
-- `config.yaml`: valores de configuração únicos.
-- `SPEC.md`: hipótese, dados, matemática, risco e execução.
-- `VALIDATION_SPEC.md`: métricas e gates.
-- `IMPLEMENTATION_PLAN.md`: ordem, milestones e aceites.
-- `AGENTS.md` e `.clinerules/01-project-safety.md`: trabalho e segurança.
-- `VIBECODING_GUIDE.md`: checkpoints, aprovações e credenciais.
-- `ORACLE_FREE_RUNBOOK.md`: implantação/execução sem recursos pagos.
-- `docs/DATA_SOURCE_AUDIT.md` e `docs/decisions.md`: evidências e decisões.
+O mapa único de autoridade está no [`README.md`](../README.md).
 
 ## Limitações e critérios de parada
 
-A auditoria de dados e os itens abertos estão em [`docs/DATA_SOURCE_AUDIT.md`](docs/DATA_SOURCE_AUDIT.md) e [`docs/decisions.md`](docs/decisions.md). Se um requisito de dados, execução ou licença não for verificável, o status do experimento precisa permanecer `EXPLORATORY` ou `INCONCLUSIVE`.
+A auditoria de dados e os itens abertos estão em [`DATA_SOURCE_AUDIT.md`](DATA_SOURCE_AUDIT.md) e [`decisions.md`](decisions.md). Se um requisito de dados, execução ou licença não for verificável, o status do experimento precisa permanecer `EXPLORATORY` ou `INCONCLUSIVE`.
 
 A validação não deve ser implementada como um conjunto de métricas dentro da UI. O motor produz métricas e decisão de gate; a UI apenas apresenta esses resultados.

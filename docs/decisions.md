@@ -108,20 +108,7 @@ Cada provedor tem contabilidade persistente de símbolos únicos/mês, requisiç
 
 ### D-025 — Escolhas de implementação do M0 — APPROVED (24/10/2026)
 
-O M0 foi implementado conforme o plano v3 aprovado e aceito formalmente pelo proprietário em 24/10/2026. Registro técnico:
-
-- pacote `swingtrade` em `src/`, Python 3.12.14, `pyproject.toml`, `uv.lock` e testes offline; nenhum serviço externo ou credencial foi usado.
-- schema Pydantic estrito (`extra="forbid"`) sobre `config.yaml`; live, host não-paper, orçamento não zero, fallback pago e IEX como SIP são invariantes permanentes. `campaign_enabled`/`strategy_orders_enabled` são booleanos válidos no schema; o perfil `M0_GUARDRAILS` os recusa, sem invalidar o schema para o M7.
-- SQLite com `PRAGMA user_version` como única fonte da versão do schema (sem `schema_meta`); tabelas `campaigns`, `events` e `experiments` append-only por triggers; colunas canônicas da `VALIDATION_SPEC.md` §10, sem `decision_ref`.
-- `BUGFIX` usa `notes` no formato `D-###: motivo` (uma linha), validado em Python e por `CHECK` SQLite.
-- trava de períodos: leitura de `2015-01-01` até o fim do run; avaliação de `2016-01-01`, `2019-01-01` e `2025-07-01` até os respectivos fins; lockbox exige `freeze_ref`.
-- CSV determinístico: `NULL` como `\N` não citado, strings sempre citadas com `\` duplicado, floats finitos via `repr`, ordem por chave primária.
-- lock de instância via `flock`; logging JSON com redação; segredos rejeitados antes de hash/log; nenhuma leitura de `.env` ou ambiente.
-- invariantes de segurança: `ORDER_CAPABLE_MODULES` vazio no M0; AST exige `require_paper_execution` antes de métodos mutantes do SDK em módulos autorizados; hosts live e `TradingClient` sem `paper=True` bloqueados; teste com socket local comprova ausência de egresso.
-- CLI apenas `validate-config`, `init-db`, `check-lock` e `export-csv`, sem comandos de ordem.
-- evidência local: 172 testes passando, `ruff` e `mypy` sem erros; `config.yaml` não foi alterado (SHA-256 `f55a7986...`).
-
-**Aceite formal:** M0-01..M0-13 `PASS`; M0-14 `DEFERRED` (N do DSR no M4); D-026/B-016 permanecem `BLOCKING` para o M4 e não bloqueiam o M0. Este fechamento é exclusivamente documental; nenhum código funcional ou configuração foi alterado.
+M0 implementado conforme o plano aprovado e aceito pelo proprietário: `M0-01..M0-13` `PASS`, M0-14 `DEFERRED` (N do DSR no M4). Detalhe técnico (schema Pydantic, SQLite append-only, CSV, lock, invariantes de segurança, CLI, 172 testes) em [`../reports/M1_EVIDENCE.md`](../reports/M1_EVIDENCE.md) e no `CHANGELOG.md`. D-026/B-016 permanecem `BLOCKING` para o M4 e não bloqueiam o M0.
 
 ### D-026 — Política de N do DSR — BLOCKING para M4; fora do M0
 
@@ -132,8 +119,8 @@ A contagem definitiva de `N` não foi implementada no M0. Permanecem as ambiguid
 ## M1 — decisões aprovadas e estado de implementação (24/10/2026)
 
 As decisões abaixo foram aprovadas pelo proprietário antes da implementação de M1-A.
-`M1-B` permanece `NOT_STARTED` e depende de aprovação item a item em
-[`M1B_ORACLE_PREFLIGHT.md`](M1B_ORACLE_PREFLIGHT.md).
+`M1-B` permanece `NOT_STARTED` e depende de aprovação item a item no preflight descrito em
+[`ORACLE_FREE_RUNBOOK.md`](ORACLE_FREE_RUNBOOK.md) §8.
 
 ### D-027 — Dependências do M1 — APPROVED
 
@@ -221,28 +208,5 @@ SPEC §2.5 inalterada). Qualquer outra combinação simultânea torna o ticker i
 
 ### D-038 — Aceite formal do M1-A — APPROVED (24/10/2026)
 
-O proprietário aprovou o projeto e encerrou as pendências de M1-A. Registro técnico:
-
-- `M1A-01..M1A-26` declarados **PASS** com teste permanente e resultado observado; matriz de
-  rastreabilidade em [`reports/M1_EVIDENCE.md`](../reports/M1_EVIDENCE.md) §1.
-- Correção funcional exigida pela auditoria: `effective_as_of` aplica `cancels_version_key` à
-  versão especificamente atingida, preservando consultas históricas anteriores ao conhecimento
-  do cancelamento, versões independentes e registros passados; referência inexistente,
-  auto-cancelamento, atravessar chave lógica ou versão `ACTIVE` declarando cancelamento falham
-  de forma explícita (`CANCEL_TARGET_UNKNOWN`, `CANCEL_TARGET_SELF`, `CANCEL_TARGET_MISMATCH`,
-  `CANCEL_STATUS_INCONSISTENT`). A mesma validação existe no caminho de escrita.
-- Seis pendências da auditoria encerradas com testes permanentes: ordenação por metadados
-  temporais com identificadores opacos (M1A-02), concorrência de publicação com processos
-  separados (M1A-05), domingos sem sessão sem registros (M1A-07), evidência de calendário `NONE`
-  falhando fechado (M1A-08), cancelamento direcionado (M1A-23) e cobertura transacional
-  multi-linha/FK/rollback/publicação vazia (M1A-26).
-- `prepare_publication([])` passa a falhar com `EMPTY_PUBLICATION` sem consumir sequência.
-- Evidência local: 310 testes offline; `ruff check`, `ruff format --check` e `mypy` sem erros;
-  `config.yaml` inalterado (`f55a7986…`).
-- Limitações preservadas: calendário sem conferência independente da NYSE
-  (`CONSISTENCY_NOT_INDEPENDENT`, cross-check `NOT_FETCHED`), fechamentos extraordinários com
-  evidência `LIBRARY_DATA`, nenhum dado de mercado real.
-- `M1-B`: permanece `NOT_STARTED`; nenhum recurso Oracle, credencial ou custo. `B-011 OCI Free
-  capacity` continua `BLOCKING` para deploy.
-- Nada de M2a/M2b/M2c foi iniciado; nenhum adaptador, ordem, timer ou serviço foi criado.
+M1-A aprovado; `M1A-01..M1A-26` `PASS` com testes permanentes (matriz em [`../reports/M1_EVIDENCE.md`](../reports/M1_EVIDENCE.md)). Correção exigida: `effective_as_of` aplica `cancels_version_key` à versão atingida, preservando histórico/versões independentes e falhando explícito (`CANCEL_TARGET_*`). Limitações preservadas: calendário sem conferência independente da NYSE e sem dado de mercado real. `M1-B` permanece `NOT_STARTED` (`B-011` `BLOCKING`). Detalhes no `CHANGELOG.md`.
 

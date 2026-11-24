@@ -21,7 +21,7 @@ O Cline é o ajudante que escreve e testa o código. Ele não é o responsável 
 ### 1.1 Abra o projeto corretamente
 
 1. Extraia o ZIP em uma pasta local.
-2. Abra no VS Code a pasta `Sistema_Quantitativo_Swing_Trade_Documentacao_V9` — a que contém `AGENTS.md`, `SPEC.md` e `config.yaml`.
+2. Abra no VS Code a pasta do projeto — a que contém `AGENTS.md`, `config.yaml` e `docs/` (com `SPEC.md`, `VALIDATION_SPEC.md` etc.).
 3. Confirme que a extensão Cline está habilitada e consegue ver esses arquivos.
 4. Abra um terminal integrado do VS Code.
 5. Inicialize Git, se ainda não existir, e faça um commit inicial antes de o agente alterar arquivos.
@@ -37,21 +37,9 @@ git commit -m "baseline V9"
 
 Se `git init` ou o commit já tiverem sido feitos, não os repita sem necessidade. Nunca adicione `.env`, `paper.env`, banco de dados, dados de mercado ou chaves ao Git. Revise `.gitignore`.
 
-### 1.2 Saiba qual arquivo responde a cada pergunta
+### 1.2 Onde encontrar cada informação
 
-| Quando você quer saber… | Abra… |
-|---|---|
-| O que o sistema deve fazer e quais regras não pode mudar | `SPEC.md` |
-| Como avaliar resultados e quais são os gates científicos | `VALIDATION_SPEC.md` |
-| Qual é a ordem de construção e o que significa “milestone concluído” | `IMPLEMENTATION_PLAN.md` |
-| Quais parâmetros numéricos valem de verdade | `config.yaml` |
-| O que já foi decidido e o que continua bloqueado | `docs/decisions.md` |
-| Se uma fonte de dados é realmente gratuita, permitida e suficiente | `docs/DATA_SOURCE_AUDIT.md` |
-| Como usar a Oracle sem criar custos e como restaurar | `ORACLE_FREE_RUNBOOK.md` |
-| Quais telas a interface deve ter | `GUI_SPEC.md` |
-| Como conduzir o trabalho com o Cline | este arquivo |
-
-Se dois arquivos se contradisserem, não escolha um por conta própria: peça ao Cline que mostre os dois trechos e marque `BLOCKED` até que a fonte de verdade seja corrigida.
+O mapa único de autoridade está no [`README.md`](../README.md). Em resumo: `SPEC.md` (regras do sistema), `VALIDATION_SPEC.md` (avaliação e gates), `IMPLEMENTATION_PLAN.md` (ordem e “milestone concluído”), `config.yaml` (números), `decisions.md` (decisões/bloqueios), `DATA_SOURCE_AUDIT.md` (fontes), `ORACLE_FREE_RUNBOOK.md` (deploy/backup), `GUI_SPEC.md` (telas). Se dois arquivos se contradisserem, não escolha por conta própria: peça os dois trechos e marque `BLOCKED`.
 
 ### 1.3 Palavras que você precisa reconhecer
 
@@ -240,14 +228,13 @@ A Oracle pode reclamar instâncias ociosas. Não gere carga falsa para evitar is
 
 ## 8. Proibições que não mudam
 
+O contrato completo está em [`AGENTS.md`](../AGENTS.md). Essenciais:
+
 - Não criar nem habilitar modo `live`.
 - Não deixar chaves no prompt, Git, banco, relatório ou log.
-- Não usar dados pagos, trial ou fallback oculto.
-- Não contornar quota por contas múltiplas nem usar IEX como substituto silencioso de SIP/volume consolidado.
-- Não mudar threshold, sizing, custo, universo, benchmark, fill ou gates para conseguir aprovação.
-- Não abrir lockbox sem freeze e auditoria de contaminação.
-- Não tratar timeout como rejeição de ordem: marcar estado desconhecido e reconciliar.
-- Não executar ordens retroativas após falha do scheduler.
+- Não usar dados pagos/trial/fallback oculto nem contornar quotas (IEX ≠ SIP).
+- Não mudar threshold/sizing/custo/universo/benchmark/fill/gates para obter aprovação.
+- Não abrir lockbox sem freeze e auditoria; não tratar timeout como rejeição; não reenviar ordens perdidas retroativamente.
 - Não remover resultados negativos nem reescrever histórico de experimento.
 - Não prometer lucro, fidelidade de fills ou disponibilidade Oracle.
 

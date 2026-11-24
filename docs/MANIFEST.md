@@ -4,24 +4,21 @@ SHA-256 dos arquivos entregues; o próprio manifesto é excluído para evitar au
 
 | Arquivo | Bytes | SHA-256 |
 |---|---:|---|
-| `.clinerules/01-project-safety.md` | 2208 | `8120c942e5fc513ed9a0680d9551c050755cd00be7d9b6f1a7eb15f5d1ca5ebd` |
 | `.env.example` | 576 | `83b2c8208d22081e5fec633b8b358b9e17e4b776ac856ae42d144caa4ac989f0` |
 | `.gitignore` | 427 | `e7023c04a7ebbb078a231b4885dd53128847cd03e92f3dc3c7c79f19d954967f` |
 | `.python-version` | 5 | `7b55f8e67b5623c4bef3fa691288da9437d79d3aba156de48d481db32ac7d16d` |
-| `AGENTS.md` | 5139 | `4f081e57819e3ef930bbb3de3426754b20e44cc5dbfe387337e20791b001da09` |
-| `ALTERACOES_V9.md` | 5917 | `3e07e679d2c2c54195dd5e51f51afb14f6cd960c4f6be77c4f18ccffb02e157c` |
-| `GUI_SPEC.md` | 16124 | `0d20baa4755c15ae8510c09da127d8cc086c48ac1df571b4fcdb1f727063b71e` |
-| `IMPLEMENTATION_PLAN.md` | 14947 | `4e5cae62c890a6f9bc1ac3738fc7130edf1f03a4f5f274231b92103aa45717d9` |
-| `ORACLE_FREE_RUNBOOK.md` | 10047 | `8937967dc936ca6fd1699d316c803ce52e0c81c5ce6150cb728fbc0a762cd4f8` |
-| `README.md` | 4446 | `cd51694229199d295802fced9296a3b2d0f88906099639d34f7255d2e1be0569` |
-| `SPEC.md` | 74188 | `f185b7f88d33b8dc8b9045fce7c2365a6268f9c8c3749ee42e5320120ad833a8` |
-| `VALIDATION_SPEC.md` | 21049 | `38725a3b8e125628f203414fb4e505cfa746a0616caaa16408604c675e98dced` |
-| `VIBECODING_GUIDE.md` | 19036 | `c4638434f2d6c256e8115c3c06fc191f4e9e0c375b5c043de3240997a401b11d` |
+| `AGENTS.md` | 5235 | `867f9b5b85dbc4912e47f409f9d059b9048877c2edd92494fcacf21bb890d328` |
+| `README.md` | 3446 | `4d569f151092698ad1a10424e6744b6642cbb3df7f748256c4706e948eea4280` |
 | `config.yaml` | 11941 | `f55a798656b1d327669f4345e987f7e341c518d0b65db6a6fd0c58ba09bc743a` |
-| `docs/CHANGELOG.md` | 9342 | `9bec072f544129a0117089b996d8229afcc7ce58bd92e177e3d1226ecbc71bc6` |
-| `docs/DATA_SOURCE_AUDIT.md` | 8887 | `da11cdbe241af18f08ac3fa550d48177d0b8e91011bb55125af668d15ede76a8` |
-| `docs/M1B_ORACLE_PREFLIGHT.md` | 3144 | `55e33279746f6216163c807cdd8aef08f4ea5d12a51a15ef92af8e0a9aa7338e` |
-| `docs/decisions.md` | 22425 | `6458578aa50acdc9c2fbbced3cd80897732326a753bc29309daf3541a6b4f322` |
+| `docs/CHANGELOG.md` | 7366 | `73eec4cef3f766e187369bc0f062fa4b871ed0bba49708a53d368f25ddaa58e5` |
+| `docs/DATA_SOURCE_AUDIT.md` | 8442 | `74ca2b7cbc99451329258aa1091a46c30c1fcf1d6370b78572cb038405d6bf6d` |
+| `docs/GUI_SPEC.md` | 16124 | `bbd6992179e7b78ff9faee9fdeb78a33b5965badf6b804838be623cc2b6abdce` |
+| `docs/IMPLEMENTATION_PLAN.md` | 14947 | `4e5cae62c890a6f9bc1ac3738fc7130edf1f03a4f5f274231b92103aa45717d9` |
+| `docs/ORACLE_FREE_RUNBOOK.md` | 13017 | `1e8007d3e5e5623c0adb3f6b39629e43d1155b7322fb913382fb555bc6a4b9e9` |
+| `docs/SPEC.md` | 68914 | `df61af3a9dc9904b92254f4b6e98f55144d982cfa53dc755f608ee747a4519f6` |
+| `docs/VALIDATION_SPEC.md` | 21049 | `38725a3b8e125628f203414fb4e505cfa746a0616caaa16408604c675e98dced` |
+| `docs/VIBECODING_GUIDE.md` | 18473 | `c955e13da5ffd3743002c0c1218c265213991fde9001e6d6d6add298ee334562` |
+| `docs/decisions.md` | 19252 | `489190bcbe7b49234d331132c45e675cdb2c81bc6564b313df65e0d6889a4793` |
 | `pyproject.toml` | 1112 | `de16e61b25e80c867526b1faa8ca5f2ec08e242124cff790fec04df5f8d40c05` |
 | `reports/M1_EVIDENCE.md` | 31986 | `d2645f00fe9e148aae60aada50fae72797d39c11fc6be9f114fbaf14c5cba51b` |
 | `scripts/build_nyse_calendar.py` | 7835 | `17ddf6cfa864a5a4cca1f677e9d2f6c3341a2ca0599a186a63271de48bab8b44` |
@@ -78,7 +75,7 @@ SHA-256 dos arquivos entregues; o próprio manifesto é excluído para evitar au
 | `tests/test_config_hash.py` | 1632 | `fef60e4a6beedbf30701022b62d4df5abe89712753c7e9eb14e9e50aa65740fb` |
 | `tests/test_config_policy.py` | 2548 | `3290fe8144fbfac06a5af2c145ac17121e8213431270c42cb64166ac255b3495` |
 | `tests/test_config_security.py` | 4146 | `83b66d21e97cb478e2ce4ed734bd846b1dbe3c86774213ab17f6a0b2008d36ed` |
-| `tests/test_config_spec_consistency.py` | 3448 | `0efa02f67c3a0eb053a94ce53119cb08b37d2f4d1d358102501371be7c556117` |
+| `tests/test_config_spec_consistency.py` | 3466 | `965caa8a31da194b2602dafdcb95b5f14b7998216e076671bc980a2991009470` |
 | `tests/test_config_validation.py` | 5690 | `e66fe3eecde30e12e1e62a8c61c98621869ce846ce62169638aa80f26493aebe` |
 | `tests/test_corporate_actions.py` | 4577 | `8ddd2503fb5f20350234bf533d83b582088d4e135e464769290849bd249c33ae` |
 | `tests/test_csv_export.py` | 4994 | `95958270c0bd7e6714cb95928d5ac58dcb5676be1973c0fea5830139505665d4` |

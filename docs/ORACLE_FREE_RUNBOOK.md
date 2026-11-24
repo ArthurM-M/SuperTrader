@@ -2,7 +2,7 @@
 
 Este documento prepara a implantação futura. O pacote já contém M0 e M1-A (PIT, Parquet,
 calendário e scheduler), mas nenhum serviço/timer foi criado. O preflight obrigatório de
-M1-B está em [`docs/M1B_ORACLE_PREFLIGHT.md`](docs/M1B_ORACLE_PREFLIGHT.md): nenhum
+M1-B está na §8 deste runbook: nenhum
 recurso Oracle pode ser criado antes da aprovação do proprietário sobre região, rede,
 elegibilidade Always Free e custo exibido na Console. M1 pode preparar o host e M2a/M2b
 validar a Alpaca sem timers. Concluir M0–M6 e todos os aceites antes de M7; só M7 pode
@@ -84,3 +84,39 @@ A Oracle documenta que instâncias Always Free ociosas podem ser reclamadas: a i
 - [ ] Scheduler DST/early close/missed-window/restart testados.
 - [ ] Feed IEX rotulado e fonte/cobertura auditadas.
 - [ ] Relatório de prontidão aprovado; campanha autorizada explicitamente.
+
+## 8. Preflight M1-B (antes de criar qualquer recurso)
+
+**Estado:** `NOT_STARTED` — bloqueado até aprovação explícita do proprietário. Este é o único entregável de M1-B: nenhuma VM, VCN, bucket, IP ou chave foi criada, nenhum comando OCI executado, nenhuma credencial lida. `M1-B` é independente de `M1-A`: se a capacidade gratuita não existir, registrar `BLOCKED` (B-011) e manter o software validado; nunca resolver falta de capacidade com upgrade, Pay As You Go, trial ou recurso faturável.
+
+### 8.1 Evidências a coletar na Console (uma linha por item)
+
+| # | Item | Critério de aceite | Evidência exigida | Estado |
+|---|---|---|---|---|
+| 1 | Tenancy | modo **Always Free**, sem upgrade | captura da página de tenancy | PENDENTE |
+| 2 | Região | região **home** da tenancy | captura do seletor de região | PENDENTE |
+| 3 | Shape | rótulo literal `Always Free eligible` | captura da lista de shapes | PENDENTE |
+| 4 | OCPU/RAM | dentro de 1.500 OCPU-h e 9.000 GB-h mensais | captura do resumo da shape | PENDENTE |
+| 5 | Block storage | total (boot + volumes) dentro da cota gratuita | captura de storage | PENDENTE |
+| 6 | Custo | painel mostra `0.00` / Always Free | captura do resumo de preço | PENDENTE |
+| 7 | Rede | VCN/subnet mínima; sem porta de UI/administração exposta | captura de Security List | PENDENTE |
+| 8 | SSH | somente da origem do proprietário; chave privada nunca no repositório | captura de regra + confirmação | PENDENTE |
+| 9 | Usuário | serviço roda como usuário sem privilégios, nunca `root` | plano escrito | PENDENTE |
+| 10 | Timers | nenhuma unit `systemd` habilitada no M1 | `systemctl list-timers` vazio no host | PENDENTE |
+| 11 | Segredos | nenhum segredo no host antes de M2a | confirmação do proprietário | PENDENTE |
+
+### 8.2 Condições de bloqueio
+
+Registrar `M1-B BLOCKED` (sem provisionar e sem alternativa paga) se: shape indisponível na região home ou `Out of host capacity`; qualquer recurso sem o rótulo `Always Free eligible`; Console mostrando preço diferente de zero; cota de block storage/Object Storage insuficiente; ou necessidade de expor porta administrativa à Internet.
+
+### 8.3 Ordem de execução (somente após aprovação)
+
+1. Proprietário aprova os 11 itens acima, um a um.
+2. Criar apenas a VM elegível e a rede mínima; não criar bucket no M1 (isso é M6).
+3. Instalar Python 3.12 e o pacote; rodar `swingtrade validate-config` e `swingtrade calendar-check` como smoke test local (offline).
+4. **Não** habilitar timers, serviços ou campanha; não inserir credenciais.
+5. Registrar no relatório do milestone: região, shape, OCPU/RAM, storage, custo exibido, endereço privado, política de SSH e confirmação de timers desligados.
+
+### 8.4 O que M1-B não faz
+
+Não conecta à Alpaca, não lê credenciais, não baixa dados de mercado; não cria `systemd` units nem cron; não configura backup (M6) nem campanha (M7); não promete disponibilidade (a VM Always Free pode ser reclamada por ociosidade).

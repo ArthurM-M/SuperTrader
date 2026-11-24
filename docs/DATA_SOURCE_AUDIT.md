@@ -64,7 +64,6 @@ Antes de qualquer consulta em lote, gerar um relatório de demanda planejada: pr
 ## Resultado M2c
 Anexar evidência de cada teste, usar estado por campo, declarar limitações e hash do relatório. Se um requisito central continuar incerto: `EXPLORATORY` ou `INCONCLUSIVE`, nunca `FORMAL` por conveniência.
 
+## Infraestrutura Oracle
 
-## Infraestrutura Oracle: disponibilidade e backup
-
-A VM Always Free pode ser reclamada por ociosidade segundo métricas da Oracle. Isso é risco operacional, não uma falha a contornar com carga artificial. M6 exige backup privado externo gratuito validado, restauração testada, limitação de retenção/armazenamento e procedimento de reconciliação após perda/recriação da VM. Medir o tempo real de recuperação e a idade do último backup consistente; não prometer RTO fixo, nem disponibilidade de capacidade. Sessões não executadas não são recuperadas retroativamente.
+Disponibilidade, reclaim de VM, backup e recuperação estão em [`ORACLE_FREE_RUNBOOK.md`](ORACLE_FREE_RUNBOOK.md).

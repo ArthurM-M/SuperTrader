@@ -66,8 +66,8 @@ def test_periods_match_spec(config_path: Path) -> None:
 
 
 def test_documents_mention_same_lockbox_and_dev_rules() -> None:
-    spec = (PROJECT_ROOT / "SPEC.md").read_text(encoding="utf-8")
-    validation = (PROJECT_ROOT / "VALIDATION_SPEC.md").read_text(encoding="utf-8")
+    spec = (PROJECT_ROOT / "docs" / "SPEC.md").read_text(encoding="utf-8")
+    validation = (PROJECT_ROOT / "docs" / "VALIDATION_SPEC.md").read_text(encoding="utf-8")
     assert "2025-07-01" in spec and "2026-10-23" in spec
     assert "2025-07-01" in validation and "2026-10-23" in validation
     assert "2015-01-01" in spec

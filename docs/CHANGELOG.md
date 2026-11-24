@@ -1,0 +1,61 @@
+# Changelog documental
+
+Histórico de versões e aceites. Evidências técnicas: [`../reports/M1_EVIDENCE.md`](../reports/M1_EVIDENCE.md). Decisões: [`decisions.md`](decisions.md).
+
+## M1-A — implementado e aceito (24/10/2026)
+
+- M1-A aprovado; `M1A-01..M1A-26` `PASS` com testes permanentes (matriz em `reports/M1_EVIDENCE.md`).
+- Correção funcional: `effective_as_of` aplica `cancels_version_key` à versão atingida, preservando histórico, versões independentes e falhando explícito em referência inválida (`CANCEL_TARGET_*`, D-038).
+- Entregas: PIT (`available_at`/`known_as_of`/`effective_as_of`, cancelamentos, guarda de look-ahead); registry de identidade em SQLite; ações corporativas; Parquet write-once com manifestos; publicação transacional; calendário NYSE congelado; scheduler idempotente (`MISSED_WINDOW`, `ABANDONED`, sem catch-up); schema v1→v2; CLI read-only (`calendar-check`, `schedule-plan`, `datasets-verify`).
+- Evidência: 310 testes offline; `ruff`, formatação e `mypy` limpos; `config.yaml` inalterado.
+- `M1-B` permanece `NOT_STARTED` (`B-011` `BLOCKING`); nenhum recurso, credencial ou custo.
+
+## M0 — implementado e aceito (24/10/2026)
+
+- `M0-01..M0-13` `PASS`; M0-14 `DEFERRED` (N do DSR no M4); D-025 `APPROVED`; D-026/B-016 `BLOCKING` para M4, sem bloquear o M0.
+- Entregas: pacote `swingtrade` (Pydantic estrito), bloqueio estrutural de `live`, host paper fixo, orçamento zero, varredura de segredos, hashes; SQLite `user_version` v1 com `campaigns`/`events`/`experiments` append-only; classificação de trials; trava de períodos/lockbox; CSV determinístico; lock de instância; logging JSON redigido; invariantes AST de segurança; CLI mínima read-only.
+- Evidência: 172 testes offline; `ruff`/`mypy` limpos; `config.yaml` inalterado. Fechamento documental, sem alterar código/config.
+
+## V9 — 24/10/2026
+
+Não altera a hipótese central (reversão à média), as features, os benchmarks nem os limiares científicos; converte riscos documentais em regras implementáveis e testes de aceite. Mantém orçamento US$ 0, Oracle Always Free, Alpaca Paper e ausência total de caminho live.
+
+- **Quotas (D-020/D-024):** `data.quota_guard` com preflight, limites verificados, margem de 10%, ledger persistente (símbolos únicos/mês, requisições/hora/dia, bytes, erros, data da verificação), cache incremental e `PROVIDER_QUOTA_BLOCKED`. Backfill bloqueado com limites `UNVERIFIED`; proibido rotacionar contas/chaves, reduzir universo ou usar IEX como SIP.
+- **Oracle/recovery (D-019):** backup externo privado Always Free com hashes/manifesto, restore isolado testado e reconciliação Alpaca antes de reativar timers; RPO/RTO medidos, sem promessa fixa. Falha de backup/restore bloqueia ordens.
+- **Placebo OU (D-021):** taxa de falsas aceitações pela última janela válida de cada trajetória; cenários nulos gaussiano e t(5) padronizado, 1.000 trajetórias de 252 sessões, seed 21021; limite superior unilateral Clopper–Pearson 95% ≤5% (≤38/1.000); controles positivos de meia-vida 3/7/15. `registered=false` e `official_gate_enabled=false` até aprovação humana do poder.
+- **Gap stress (D-023):** choques de -10%/-20%/-30% por posição, setor e carteira, impacto no NAV antes/depois de custos; preserva `max_weight_per_asset=0.25`; stop end-of-day não limita perda noturna.
+- **Ordens fracionárias:** M2b testa `fractional + limit/day` com cancelamento/reconciliação, sem presumir aceitação e sem fallback silencioso para `market`.
+- **Gates separados:** `DATA_READINESS`, `SCIENTIFIC_GATE` e `PAPER_OPERATIONAL_GATE` independentes; `PASS_EXPLORATORY` é resultado do motor, não meta configurável.
+- **`VIBECODING_GUIDE.md`** reescrito para iniciantes: preparação de pasta/Git, glossário, prompts de planejar/implementar/auditar, checklists e instruções de quando/como inserir chaves no servidor (nunca no Cline).
+- **Arquivos atualizados:** SPEC, VALIDATION_SPEC, `config.yaml`, IMPLEMENTATION_PLAN, VIBECODING_GUIDE, decisions, DATA_SOURCE_AUDIT, ORACLE_FREE_RUNBOOK, GUI_SPEC, AGENTS, README, CHANGELOG, MANIFEST.
+- **Verificações:** YAML parseável com campos novos; campanha/ordens `false`; `live_enabled=false` e host paper fixo; gap stress não altera sizing; placebo OU não roda oficialmente sem aprovação; links e manifesto conferidos.
+- **Limitações mantidas:** pacote documental/configuracional (não inclui o motor Python); cobertura gratuita não comprovada até M2c; placebo requer aprovação do poder mínimo; disponibilidade Oracle, aceitação de fractional paper e fidelidade dos dados dependem de testes no ambiente.
+
+## V8 — 24/10/2026
+
+- Mudou o objetivo operacional para paper trading agendado com coleta persistente de evidências, sem pressupor disponibilidade live futura.
+- Reorganizou milestones para testar a conta Alpaca Paper (read-only e uma ordem controlada) antes da matemática; manteve auditoria de fontes gratuitas, validação e campanha como gates separados.
+- Adicionou `config.yaml` real como fonte canônica e removeu a cópia extensa embutida em SPEC.
+- Adicionou runbook Oracle Always Free, credenciais Alpaca paper, arquivo de segredo, scheduler NY/DST e checkpoints de implantação.
+- Separou Gate 1 científico de Gate 2 operacional; paper pode coletar evidência com G1 negativo/inconclusivo se preflight e autorização passarem, sem reivindicar edge.
+- Campanha/ordens começam desabilitadas; smoke test read-only e teste de ordem são aprovações separadas.
+- Adotou monólito modular, SQLite canônico, Parquet para séries e CSV para exportação; retirou runtime IA, framework genérico multi-provedor e serviços distribuídos da base.
+- Alinhou lockbox a 2025-07-01..2026-10-23 (SPEC/VALIDATION/config) e exigiu auditoria de contaminação.
+- Separou feed IEX de Paper Only dos requisitos SIP/FORMAL; adicionou registro explícito de feed.
+- Corrigiu atribuição de P&L com componente `D_log` de dividendos e reconciliação monetária independente.
+- Unificou fórmula da taxa livre de risco e clarificou o caso de underperformance acumulada frente ao benchmark, além do intercepto de `epsilon_intra` e do cap de participação QUOTE_TRADE.
+- Alinhou o ensaio de placebo OU ao milestone M3 e documentou que o limiar permanece bloqueado até pré-registro humano; não confundir com o placebo de seleção C11.
+- Esclareceu que BAR_PROXY usa o volume do feed de barra declarado e rotula IEX como exploratório, sem chamá-lo SIP.
+- Atualizou registro de experimentos para SQLite como fonte canônica; CSV passa a ser exportação auditável.
+- Agrupou UI em três entregas e expandiu checkpoints humanos no guia de vibecoding.
+- Explicitou risco de reclaim de VM OCI Always Free e adicionou backup externo privado gratuito, restauração testada e bloqueio de ordens quando o backup falha.
+- Registrou que a cota Tiingo de 500 símbolos/mês pode não cobrir S&P 500 + ETFs; sem cobertura gratuita auditada a campanha permanece em shadow.
+- Regenerou manifesto SHA-256 do pacote.
+
+## V7 (histórico)
+
+- Régua congelada com cauda de entrada; ADF MacKinnon; 17 features; BAR_PROXY exploratório; variantes S0–S8; DSR; lockbox; benchmarks/gates; live bloqueado.
+
+## V6 e anteriores
+
+Histórico resumido preservado nas versões anteriores. V8 não reescreve retrospectivamente resultados científicos.
