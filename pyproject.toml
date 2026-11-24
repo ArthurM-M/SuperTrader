@@ -31,6 +31,26 @@ packages = ["src/swingtrade"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
+markers = [
+  "config: configuração, hashes e schema Pydantic",
+  "security: guardrails, rede, credenciais, lock e segredos",
+  "pit: point-in-time, identidade de instrumento e ações corporativas",
+  "calendar: calendário NYSE, DST e early close",
+  "scheduler: plano e idempotência do scheduler",
+  "storage: SQLite, Parquet, manifestos, ledger e CSV",
+  "safety: obrigatório em qualquer milestone",
+  "meta: estado do projeto, catálogo de erros e plano de verificação",
+  "m0: milestone M0",
+  "m1: milestone M1-A",
+  "m2a: milestone M2a (não implementado)",
+  "m2b: milestone M2b (não implementado)",
+  "m2c: milestone M2c (não implementado)",
+  "m3: milestone M3 (não implementado)",
+  "m4: milestone M4 (não implementado)",
+  "m5: milestone M5 (não implementado)",
+  "m6: milestone M6 (não implementado)",
+  "m7: milestone M7 (não implementado)",
+]
 
 [tool.ruff]
 line-length = 100

@@ -1,6 +1,20 @@
 # Changelog documental
 
-Histórico de versões e aceites. Evidências técnicas: [`../reports/M1_EVIDENCE.md`](../reports/M1_EVIDENCE.md). Decisões: [`decisions.md`](decisions.md).
+Histórico de versões e aceites. Evidências técnicas: [`../reports/M1_EVIDENCE.md`](../reports/M1_EVIDENCE.md) (resumo em [`../reports/M1_SUMMARY.md`](../reports/M1_SUMMARY.md)). Decisões: [`decisions.md`](decisions.md).
+
+## Simplificação operacional e consultabilidade — 24/11/2026
+
+Sem alteração de matemática, thresholds, gates, `config.yaml` ou comportamento aprovado.
+
+- **Estado único:** `project_state.yaml` + `swingtrade status|doctor|next-milestone|verify-milestone|verification-plan|error-codes` (JSON determinístico, offline, `--format human` opcional). `verify-milestone` falha com código estável quando o estado está incompleto, ambíguo ou aponta para arquivo/decisão/bloqueio inexistente.
+- **Contexto para agentes:** `AGENT_MAP.md` (diretórios, módulos, limites, o que não alterar) e `docs/INVARIANTS.md` (congelado × configurável × guardrail × decisão × bloqueio × hipótese × derivado × constante).
+- **Catálogo de erros:** `src/swingtrade/error_catalog.py` (famílias, ação, tipo, rerun, decisão) + `docs/ERROR_CODES.md`; teste falha se um `raise` usar código fora do catálogo.
+- **Testes por responsabilidade:** markers `config|security|pit|calendar|scheduler|storage|m0..m7|safety|meta`, aplicados por tabela única em `swingtrade.status`; `pytest -m "safety or meta"` é o mínimo obrigatório.
+- **Menos duplicação:** `test_config_spec_consistency.py` deixou de repetir literais numéricos (o SHA-256 congelado de `config.yaml` já os garante); validadores booleanos de guardrail centralizados em `_require_flag`; YAML estrito compartilhado (`strict_yaml.py`) entre configuração e estado.
+- **Schema por mutabilidade:** comentários de classe em `schema.sql` (contador, entidades, append-only, correções versionadas, artefatos); nenhuma tabela nova.
+- **GUI/relatórios:** `GUI_SPEC.md` marcada como futura (sem código antes de I1); `reports/M1_SUMMARY.md` é a leitura curta do aceite M1.
+- **Delegação de decisões:** D-039 `APPROVED` define a implementação técnica delegada ao agente (módulos, nomes, testes, refactor sem mudança de comportamento, simplificação de docs/estado/CLI) e as decisões reservadas ao proprietário; D-001..D-038 permanecem inalteradas.
+- **Verificação:** 345 testes offline; `ruff`, `ruff format --check` e `mypy` limpos; `config.yaml` inalterado.
 
 ## M1-A — implementado e aceito (24/10/2026)
 

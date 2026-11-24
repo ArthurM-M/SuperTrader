@@ -2,7 +2,11 @@
 
 ## Autoridade documental
 
-O mapa único de fontes de verdade está no [`README.md`](README.md). Resumo: `config.yaml` = valores numéricos; `docs/SPEC.md` = hipótese/dados/matemática/risco/execução; `docs/VALIDATION_SPEC.md` = métricas/gates; `docs/IMPLEMENTATION_PLAN.md` = milestones/aceites; `docs/decisions.md` = decisões/bloqueios; `docs/DATA_SOURCE_AUDIT.md` = evidências de fontes; `docs/ORACLE_FREE_RUNBOOK.md` = hospedagem/backup. Em conflito normativo, pare, mostre os trechos e peça decisão — não escolha silenciosamente.
+**Mapa de fontes de verdade:** [`README.md`](README.md) §Fontes de verdade. Em conflito normativo, pare, mostre os trechos e peça decisão — não escolha silenciosamente.
+
+**Estado atual e próximo milestone:** `swingtrade status` / `swingtrade next-milestone` (fonte declarativa: [`project_state.yaml`](project_state.yaml)). Não deduza milestone por leitura cruzada de documentos.
+
+**Onde alterar o quê:** [`AGENT_MAP.md`](AGENT_MAP.md).
 
 ## Objetivo
 
@@ -15,6 +19,16 @@ Paper trading agendado com pesquisa quantitativa e persistência de evidências.
 - Unit tests nunca usam rede/credenciais. Nunca apague/reescreva experimentos ou resultados negativos.
 - SQLite é canônico para estado, campanhas, eventos e experimentos; Parquet guarda séries/snapshots; CSV é exportação.
 - Ordem e detalhe dos milestones: [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md). Nenhum milestone avança automaticamente.
+
+## Delegação de decisões (D-039)
+
+Dentro de um milestone autorizado, o agente decide como implementar e não precisa de
+aprovação para detalhes técnicos equivalentes: estrutura de módulos, nomes, testes,
+ferramentas locais, refatorações sem mudança de comportamento e simplificação de
+documentação, estado, CLI e automação. Exige aprovação para qualquer mudança
+funcional ou científica; **pare** ao encontrar conflito documental; e mostra o impacto
+antes de alterar uma decisão existente. Classificação e lista reservada:
+[`docs/decisions.md`](docs/decisions.md) (D-039) e [`docs/INVARIANTS.md`](docs/INVARIANTS.md).
 
 ## Ordem de integração (resumo normativo)
 

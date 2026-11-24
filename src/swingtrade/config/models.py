@@ -32,6 +32,18 @@ class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
+def _require_flag(value: bool, *, name: str, expected: bool) -> bool:
+    """Guardrail booleano declarado uma única vez.
+
+    A mensagem continua sendo `<campo> deve ser true|false`, então o código de
+    erro e o texto observados não mudam; apenas a regra deixa de ser repetida
+    em cada classe de configuração.
+    """
+    if value is not expected:
+        raise ValueError(f"{name} deve ser {'true' if expected else 'false'}")
+    return value
+
+
 class AppConfig(StrictModel):
     mode: Literal["backtest", "paper"]
     live_enabled: bool
@@ -47,9 +59,7 @@ class AppConfig(StrictModel):
     @field_validator("live_enabled")
     @classmethod
     def _live_must_be_false(cls, value: bool) -> bool:
-        if value is not False:
-            raise ValueError("live_enabled deve ser false")
-        return value
+        return _require_flag(value, name="live_enabled", expected=False)
 
     @field_validator("timezone", "scheduler_timezone")
     @classmethod
@@ -69,9 +79,7 @@ class BrokerConfig(StrictModel):
     @field_validator("paper_only")
     @classmethod
     def _paper_only(cls, value: bool) -> bool:
-        if value is not True:
-            raise ValueError("paper_only deve ser true")
-        return value
+        return _require_flag(value, name="paper_only", expected=True)
 
     @model_validator(mode="after")
     def _fixed_paper_endpoint(self) -> BrokerConfig:
@@ -129,9 +137,7 @@ class QuotaGuardConfig(StrictModel):
     @field_validator("no_account_rotation")
     @classmethod
     def _no_rotation(cls, value: bool) -> bool:
-        if value is not True:
-            raise ValueError("no_account_rotation deve ser true")
-        return value
+        return _require_flag(value, name="no_account_rotation", expected=True)
 
 
 class DataConfig(StrictModel):
@@ -155,12 +161,13 @@ class DataConfig(StrictModel):
             raise ValueError("data.start_date deve ser 2016-01-01")
         if self.warmup_start_date != WARMUP_START:
             raise ValueError("warmup_start_date deve ser 2015-01-01")
-        if self.formal_research_requires_sip is not True:
-            raise ValueError("formal_research_requires_sip deve ser true")
-        if self.respect_provider_quotas is not True:
-            raise ValueError("respect_provider_quotas deve ser true")
-        if self.never_use_paid_fallback is not True:
-            raise ValueError("never_use_paid_fallback deve ser true")
+        _require_flag(
+            self.formal_research_requires_sip,
+            name="formal_research_requires_sip",
+            expected=True,
+        )
+        _require_flag(self.respect_provider_quotas, name="respect_provider_quotas", expected=True)
+        _require_flag(self.never_use_paid_fallback, name="never_use_paid_fallback", expected=True)
         return self
 
 
@@ -317,23 +324,17 @@ class PaperConfig(StrictModel):
     @field_validator("require_validated_liquidity_data")
     @classmethod
     def _require_liquidity(cls, value: bool) -> bool:
-        if value is not True:
-            raise ValueError("require_validated_liquidity_data deve ser true")
-        return value
+        return _require_flag(value, name="require_validated_liquidity_data", expected=True)
 
     @field_validator("allow_iex_volume_as_sip_proxy")
     @classmethod
     def _iex_not_sip(cls, value: bool) -> bool:
-        if value is not False:
-            raise ValueError("allow_iex_volume_as_sip_proxy deve ser false")
-        return value
+        return _require_flag(value, name="allow_iex_volume_as_sip_proxy", expected=False)
 
     @field_validator("no_catch_up_orders")
     @classmethod
     def _no_catch_up(cls, value: bool) -> bool:
-        if value is not True:
-            raise ValueError("no_catch_up_orders deve ser true")
-        return value
+        return _require_flag(value, name="no_catch_up_orders", expected=True)
 
 
 class BackupConfig(StrictModel):
@@ -351,9 +352,7 @@ class BackupConfig(StrictModel):
     @field_validator("include_secrets")
     @classmethod
     def _no_secrets_in_backup(cls, value: bool) -> bool:
-        if value is not False:
-            raise ValueError("include_secrets deve ser false")
-        return value
+        return _require_flag(value, name="include_secrets", expected=False)
 
 
 class ExecutionConfig(StrictModel):

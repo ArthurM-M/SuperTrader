@@ -20,18 +20,14 @@ def _json(text: str) -> dict[str, Any]:
 
 
 def test_parser_exposes_only_read_only_m1_commands() -> None:
+    from swingtrade.cli import COMMAND_NAMES
+    from swingtrade.status import BLOCKED_COMMANDS
+
     parser = build_parser()
     actions = [action for action in parser._actions if getattr(action, "choices", None) is not None]
     commands = set(actions[0].choices)  # type: ignore[index]
-    assert commands == {
-        "validate-config",
-        "init-db",
-        "check-lock",
-        "export-csv",
-        "calendar-check",
-        "schedule-plan",
-        "datasets-verify",
-    }
+    assert commands == set(COMMAND_NAMES)
+    assert commands.isdisjoint(BLOCKED_COMMANDS)
 
 
 def test_calendar_check_reports_artifact(capsys: pytest.CaptureFixture[str]) -> None:

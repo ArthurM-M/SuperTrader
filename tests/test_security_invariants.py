@@ -177,20 +177,16 @@ def test_ast_blocks_live_hosts_and_order_endpoint() -> None:
 
 
 def test_cli_has_no_order_commands() -> None:
+    from swingtrade.cli import COMMAND_NAMES
+    from swingtrade.status import BLOCKED_COMMANDS
+
     parser = build_parser()
     subparsers = [
         action for action in parser._actions if isinstance(action, argparse._SubParsersAction)
     ]
     assert len(subparsers) == 1
-    assert set(subparsers[0].choices) == {
-        "validate-config",
-        "init-db",
-        "check-lock",
-        "export-csv",
-        "calendar-check",
-        "schedule-plan",
-        "datasets-verify",
-    }
+    assert set(subparsers[0].choices) == set(COMMAND_NAMES)
+    assert set(COMMAND_NAMES).isdisjoint(BLOCKED_COMMANDS)
 
 
 def test_no_live_adapter_classes() -> None:

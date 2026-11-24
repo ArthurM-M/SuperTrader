@@ -210,3 +210,31 @@ SPEC §2.5 inalterada). Qualquer outra combinação simultânea torna o ticker i
 
 M1-A aprovado; `M1A-01..M1A-26` `PASS` com testes permanentes (matriz em [`../reports/M1_EVIDENCE.md`](../reports/M1_EVIDENCE.md)). Correção exigida: `effective_as_of` aplica `cancels_version_key` à versão atingida, preservando histórico/versões independentes e falhando explícito (`CANCEL_TARGET_*`). Limitações preservadas: calendário sem conferência independente da NYSE e sem dado de mercado real. `M1-B` permanece `NOT_STARTED` (`B-011` `BLOCKING`). Detalhes no `CHANGELOG.md`.
 
+## Delegação de decisões
+
+### D-039 — Delegação técnica × decisões reservadas — APPROVED (24/11/2026)
+
+Regra geral: dentro de um milestone autorizado, o agente decide a implementação
+técnica (estrutura de módulos, nomes, testes, ferramentas locais e refatorações que
+não alteram comportamento) e pode simplificar documentação, estado, CLI e automação,
+desde que explique as decisões relevantes, registre os arquivos alterados e mantenha
+o comportamento com os testes passando.
+
+Quatro categorias (classificação em [`INVARIANTS.md`](INVARIANTS.md)):
+
+1. **Implementação delegada** — o agente decide, sem aprovação por arquivo.
+2. **Aprovação humana** — contas, hardware/hospedagem, credenciais, provedor de
+   dados, ordem paper ou campanha, custo/orçamento/recurso pago, capital real.
+3. **Nova decisão registrada** — arquitetura, provedores, hospedagem, política de risco.
+4. **Nova hipótese registrada** — matemática, parâmetros, dados, benchmark e gates.
+
+Reservadas ao proprietário (sempre pedir aprovação): contas e credenciais; hardware
+e hospedagem; provedores e dados; ordens e campanhas; mudanças científicas (fórmula,
+universo, benchmark, threshold, custo, fill); dinheiro, risco ou contratação; avanço
+de milestone.
+
+O agente nunca altera hipóteses, resultados, segurança, parâmetros científicos ou
+risco. Os guardrails em `config.yaml`, código e testes permanecem normas objetivas e
+não dependem desta delegação.
+
+

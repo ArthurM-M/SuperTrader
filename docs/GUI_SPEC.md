@@ -2,6 +2,11 @@
 
 # Especificação da interface V9 — cockpit de paper e laboratório quantitativo
 
+> **Escopo:** especificação futura, fora dos milestones atuais. Não autoriza código,
+> testes, endpoints, componentes visuais ou tabelas antes do milestone **I1** (após
+> aprovação de M7). Todo campo exibido precisa de origem e timestamp persistidos no
+> motor (B-010); sem fonte persistida, o estado correto é "sem dados" — nunca demo.
+
 ## 1. Objetivo
 
 Criar, após aprovação de M7, uma interface web local de supervisão para o **Sistema Quantitativo de Swing Trade V9**. A V9 aceita somente modos `BACKTEST` e `PAPER`; não existe nem é exibido modo `LIVE`. Deve permitir que uma pessoa não técnica entenda rapidamente a condição do sistema e, ao aprofundar, audite carteira, ordens, decisões, dados, backtests e experimentos. A interface deve parecer um **cockpit de monitoramento quantitativo combinado a um laboratório de pesquisa**, com estética retrofuturista de terminal, mas mantendo hierarquia visual clara e navegação simples.

@@ -1,5 +1,9 @@
 # M1-A — evidências verificáveis e matriz de rastreabilidade (auditoria)
 
+> **Leia primeiro o resumo:** [`M1_SUMMARY.md`](M1_SUMMARY.md) traz commit, hashes,
+> schema, totais e veredito em poucas linhas. Este documento é a evidência detalhada
+> e não é substituído pelo resumo.
+
 **Escopo da auditoria:** confrontar o aceite de M1-A com a versão final aprovada do plano e
 com os critérios M1A-01..M1A-26. Nenhum código, dependência, configuração, dado, commit ou
 recurso externo foi modificado nesta auditoria; apenas este relatório foi atualizado.

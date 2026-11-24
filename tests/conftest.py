@@ -10,10 +10,25 @@ from typing import Any
 import pytest
 import yaml
 
+from swingtrade.status import MARKERS_BY_MODULE, SAFETY_MODULES
 from swingtrade.storage.sqlite import init_db
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 CONFIG_PATH = PROJECT_ROOT / "config.yaml"
+
+
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Aplica markers de responsabilidade/milestone a partir da tabela única.
+
+    A tabela vive em `swingtrade.status`, a mesma usada por
+    `swingtrade verification-plan`, para não duplicar a categorização.
+    """
+    for item in items:
+        module = item.module.__name__.rsplit(".", 1)[-1]
+        for name in MARKERS_BY_MODULE.get(module, ()):
+            item.add_marker(getattr(pytest.mark, name))
+        if module in SAFETY_MODULES:
+            item.add_marker(pytest.mark.safety)
 
 
 class NetworkBlockedError(OSError):

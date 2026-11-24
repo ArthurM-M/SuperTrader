@@ -1,0 +1,270 @@
+# Estado único e consultável do projeto — fonte para `swingtrade status|doctor|next-milestone|verify-milestone`.
+#
+# Regras:
+#   1. Não contém valores científicos nem números de configuração: quem os define é `config.yaml`.
+#   2. Não substitui `docs/IMPLEMENTATION_PLAN.md` (aceites) nem `docs/decisions.md` (texto normativo);
+#      aqui ficam apenas IDs, caminhos e status.
+#   3. Toda referência (D-xxx, B-xxx, caminho, marker) é verificada por `swingtrade verify-milestone`;
+#      estado incompleto ou ambíguo falha com código estável em vez de ser inferido.
+#   4. Alterar `last_completed`/`next` exige aceite humano registrado em `docs/decisions.md`.
+
+release: "V9"
+package_version: "0.1.0"
+state_updated: "2026-11-24"
+
+order: [M0, M1-A, M1-B, M2a, M2b, M2c, M3, M4, M5, M6, M7, I1, I2, I3]
+last_completed: M1-A
+next: M1-B
+
+milestones:
+  M0:
+    title: "Scaffold, configuração, guardrails e ledger"
+    status: PASS
+    accepted: "2026-10-24"
+    evidence: [reports/M1_EVIDENCE.md, docs/CHANGELOG.md]
+    files: [src/swingtrade/config/models.py, src/swingtrade/storage/schema.sql]
+    test_markers: [m0]
+    blocked_by: []
+    requires_approval: false
+
+  M1-A:
+    title: "Modelos PIT, persistência, calendário e scheduler"
+    status: PASS
+    accepted: "2026-10-24"
+    evidence: [reports/M1_EVIDENCE.md, docs/decisions.md]
+    files:
+      - src/swingtrade/data/pit.py
+      - src/swingtrade/storage/publication.py
+      - src/swingtrade/schedule/ledger.py
+    test_markers: [m1]
+    blocked_by: []
+    requires_approval: false
+
+  M1-B:
+    title: "Host Oracle Always Free mínimo (timers desligados)"
+    status: NOT_STARTED
+    accepted: null
+    evidence: [docs/ORACLE_FREE_RUNBOOK.md, docs/decisions.md]
+    files: [docs/ORACLE_FREE_RUNBOOK.md]
+    test_markers: []
+    test_gap_reason: "Depende de recursos Oracle aprovados na Console; nenhum teste automatizado antes do preflight (D-033)."
+    blocked_by: [B-011]
+    requires_approval: true
+
+  M2a:
+    title: "Alpaca Paper read-only"
+    status: NOT_STARTED
+    accepted: null
+    evidence: [docs/IMPLEMENTATION_PLAN.md, docs/ORACLE_FREE_RUNBOOK.md]
+    files: []
+    test_markers: []
+    test_gap_reason: "Exige credenciais paper no host e chamadas reais; testes unitários continuam offline."
+    blocked_by: [B-004]
+    requires_approval: true
+
+  M2b:
+    title: "Uma ordem paper controlada e cancelamento"
+    status: NOT_STARTED
+    accepted: null
+    evidence: [docs/IMPLEMENTATION_PLAN.md]
+    files: [src/swingtrade/core/execution.py]
+    test_markers: []
+    test_gap_reason: "Envio real de ordem não é testável offline; aprovação e ordem exata são humanas."
+    blocked_by: [B-005, B-012]
+    requires_approval: true
+
+  M2c:
+    title: "Auditoria de fontes de dados gratuitas"
+    status: NOT_STARTED
+    accepted: null
+    evidence: [docs/DATA_SOURCE_AUDIT.md]
+    files: [docs/DATA_SOURCE_AUDIT.md]
+    test_markers: []
+    test_gap_reason: "Evidência de provedor/licença/quotas é externa e exige verificação humana."
+    blocked_by: [B-001, B-002, B-003, B-013, B-014]
+    requires_approval: true
+
+  M3:
+    title: "Núcleo matemático de referência e harness OU"
+    status: NOT_STARTED
+    accepted: null
+    evidence: [docs/SPEC.md, docs/VALIDATION_SPEC.md]
+    files: []
+    test_markers: []
+    test_gap_reason: "Não iniciado; matemática ainda não implementada."
+    blocked_by: [B-006, B-007]
+    requires_approval: true
+
+  M4:
+    title: "Risco, backtest e validação científica"
+    status: NOT_STARTED
+    accepted: null
+    evidence: [docs/VALIDATION_SPEC.md, docs/SPEC.md]
+    files: []
+    test_markers: []
+    test_gap_reason: "Não iniciado; depende de M2c/M3."
+    blocked_by: [B-008, B-009, B-016]
+    requires_approval: true
+
+  M5:
+    title: "Integração do motor paper e coleta operacional"
+    status: NOT_STARTED
+    accepted: null
+    evidence: [docs/IMPLEMENTATION_PLAN.md]
+    files: []
+    test_markers: []
+    test_gap_reason: "Não iniciado."
+    blocked_by: []
+    requires_approval: true
+
+  M6:
+    title: "Hardening Oracle Free, backup/restore e recuperação"
+    status: NOT_STARTED
+    accepted: null
+    evidence: [docs/ORACLE_FREE_RUNBOOK.md, docs/decisions.md]
+    files: []
+    test_markers: []
+    test_gap_reason: "Não iniciado; depende de host aprovado."
+    blocked_by: [B-015]
+    requires_approval: true
+
+  M7:
+    title: "Campanha shadow e evidências"
+    status: NOT_STARTED
+    accepted: null
+    evidence: [docs/IMPLEMENTATION_PLAN.md]
+    files: []
+    test_markers: []
+    test_gap_reason: "Não iniciado; depende de M5/M6."
+    blocked_by: [B-015]
+    requires_approval: true
+
+  I1:
+    title: "UI — fundação/cockpit"
+    status: NOT_STARTED
+    accepted: null
+    evidence: [docs/GUI_SPEC.md]
+    files: [docs/GUI_SPEC.md]
+    test_markers: []
+    test_gap_reason: "Especificação futura; nenhum código antes de M7 (B-010)."
+    blocked_by: [B-010]
+    requires_approval: true
+
+  I2:
+    title: "UI — operação paper"
+    status: NOT_STARTED
+    accepted: null
+    evidence: [docs/GUI_SPEC.md]
+    files: []
+    test_markers: []
+    test_gap_reason: "Especificação futura; depende de I1."
+    blocked_by: [B-010]
+    requires_approval: true
+
+  I3:
+    title: "UI — pesquisa e auditoria"
+    status: NOT_STARTED
+    accepted: null
+    evidence: [docs/GUI_SPEC.md]
+    files: []
+    test_markers: []
+    test_gap_reason: "Especificação futura; depende de I2."
+    blocked_by: [B-010]
+    requires_approval: true
+
+# Texto normativo de cada bloqueio está em docs/decisions.md. Aqui ficam ID, rótulo curto e alvo.
+blockers:
+  B-001: {label: "quotes/trades históricos e fill", blocks: [M2c, M4]}
+  B-002: {label: "constituintes/GICS PIT", blocks: [M2c, M4]}
+  B-003: {label: "earnings PIT", blocks: [M2c, M4]}
+  B-004: {label: "API/feed/cotas/licenças", blocks: [M2a, M2c]}
+  B-005: {label: "fractional limit/day", blocks: [M2b]}
+  B-006: {label: "hipótese OU", blocks: [M3]}
+  B-007: {label: "ADF vs Statsmodels", blocks: [M3]}
+  B-008: {label: "DTB3/vintage", blocks: [M4]}
+  B-009: {label: "lockbox independente", blocks: [M4]}
+  B-010: {label: "schema UI sem fonte persistida", blocks: [I1, I2, I3]}
+  B-011: {label: "capacidade OCI Always Free", blocks: [M1-B]}
+  B-012: {label: "saldo paper", blocks: [M2b]}
+  B-013: {label: "volume de liquidez gratuito", blocks: [M2c]}
+  B-014: {label: "quota ledger/preflight", blocks: [M2c]}
+  B-015: {label: "backup/restore verificável", blocks: [M6, M7]}
+  B-016: {label: "N do DSR", blocks: [M4]}
+
+# Aprovações humanas ainda abertas (texto em docs/decisions.md).
+pending_approvals: [D-017, D-021, D-026]
+
+criteria:
+  - {milestone: M0, ids: "M0-01..M0-13", status: PASS, evidence: reports/M1_EVIDENCE.md}
+  - {milestone: M0, ids: "M0-14", status: DEFERRED, evidence: docs/decisions.md}
+  - {milestone: M1-A, ids: "M1A-01..M1A-26", status: PASS, evidence: reports/M1_EVIDENCE.md}
+
+out_of_scope:
+  - "Caminho live, adaptador ou endpoint de ordem real."
+  - "Campanha contínua e ordens da estratégia (permanecem desabilitadas)."
+  - "UI/I1–I3, incluindo tabelas ou endpoints criados antes de dados persistidos."
+  - "Meta-modelo LightGBM, backtest, gates científicos, S0–S8 e earnings (M3/M4)."
+  - "Novos provedores de dados e backfill em lote (M2c)."
+  - "Acesso ao lockbox e cálculo de DSR (bloqueados até auditoria/aprovação)."
+
+# Classificação de parâmetros. Valores vivem em `config.yaml`; aqui ficam só os caminhos.
+invariants:
+  source: docs/INVARIANTS.md
+  frozen_parameters:
+    - risk.max_weight_per_asset
+    - risk.vol_target_annual
+    - signal.entry_s
+    - signal.entry_s_floor
+    - signal.exit_s
+    - signal.stop_delta_s
+    - signal.window_short
+    - signal.half_life_min
+    - signal.half_life_max
+    - signal.adf_pvalue_max
+    - signal.r2_min
+    - filters.min_dollar_volume_20d
+    - backtest.cost_base_bps_per_side
+    - backtest.cost_stress_bps_per_side
+    - backtest.bootstrap_seed
+    - backtest.bootstrap_block_lens
+    - backtest.periods.lockbox_start
+    - backtest.periods.lockbox_end
+    - backtest.bar_proxy.require_trade_through
+    - validation.ou_placebo.seed
+    - validation.ou_placebo.max_false_acceptances_per_scenario
+    - gates.g1.min_dsr
+    - benchmark.risk_free.bill_days
+  guardrails:
+    - live_rejected
+    - paper_only_fixed_host
+    - zero_recurring_budget
+    - no_paid_fallback
+    - campaign_disabled_by_default
+    - strategy_orders_disabled_by_default
+    - iex_is_not_sip
+    - backup_excludes_secrets
+    - bar_proxy_never_passes
+    - g3_inactive
+    - g2_never_promotes_real_capital
+    - no_catch_up_orders
+    - lockbox_requires_freeze
+    - credentials_only_on_host
+
+# Resumo legível por máquina da delegação (D-039). Fonte normativa: docs/decisions.md.
+delegation:
+  source: docs/decisions.md
+  d039_status: APPROVED
+  technical_delegation:
+    - "implementação técnica dentro do milestone autorizado"
+    - "estrutura de módulos, nomes, testes e ferramentas locais"
+    - "refatorações que não alteram comportamento"
+    - "simplificação de documentação, estado, CLI e automação"
+  reserved_for_human:
+    - "contas e credenciais"
+    - "hardware e hospedagem"
+    - "provedores e dados"
+    - "ordens paper e campanhas"
+    - "custo, orçamento ou recurso pago"
+    - "mudança de fórmula, universo, benchmark, threshold, custo ou fill"
+    - "avanço de milestone"
+    - "capital real"

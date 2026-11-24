@@ -1,3 +1,28 @@
+-- =============================================================================
+-- Schema canônico do SQLite (V9). Fonte operacional: estado, campanhas, eventos,
+-- experimentos, PIT, publicação e scheduler. Séries/snapshots vivem em Parquet;
+-- CSV é apenas exportação.
+--
+-- Classes de mutabilidade (nada muda de classe sem decisão registrada):
+--   1. Contadores/sequências ....... `sequences` (única tabela mutável)
+--   2. Entidades mutáveis .......... nenhuma na v2; estado novo entra como evento
+--   3. Ledger append-only .......... `events`, `experiments`, `campaigns`,
+--                                    `dataset_publications`, `ingest_ledger`,
+--                                    `instruments`, `instrument_aliases`,
+--                                    `symbol_history`, `instrument_links`,
+--                                    `schedule_transitions` (triggers *_no_update/*_no_delete)
+--   4. Correções versionadas ....... nova linha/versão (revisão, cancelamento,
+--                                    `SUCCESSOR_OF`); nunca UPDATE destrutivo
+--   5. Artefatos publicados ........ Parquet write-once + manifesto + linha em
+--                                    `dataset_publications`
+--
+-- Regra: correção administrativa é registrada como nova versão/evento; nunca
+-- edição silenciosa. Não criar tabelas para ordens, posições, backtest, UI,
+-- provedores futuros, filas ou mensageria sem consumidor concreto no milestone.
+-- =============================================================================
+
+-- ---------------------------------------------------------------- M0 / schema v1
+
 CREATE TABLE campaigns (
     campaign_id TEXT PRIMARY KEY,
     label TEXT NOT NULL,

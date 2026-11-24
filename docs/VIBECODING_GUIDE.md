@@ -39,7 +39,11 @@ Se `git init` ou o commit já tiverem sido feitos, não os repita sem necessidad
 
 ### 1.2 Onde encontrar cada informação
 
-O mapa único de autoridade está no [`README.md`](../README.md). Em resumo: `SPEC.md` (regras do sistema), `VALIDATION_SPEC.md` (avaliação e gates), `IMPLEMENTATION_PLAN.md` (ordem e “milestone concluído”), `config.yaml` (números), `decisions.md` (decisões/bloqueios), `DATA_SOURCE_AUDIT.md` (fontes), `ORACLE_FREE_RUNBOOK.md` (deploy/backup), `GUI_SPEC.md` (telas). Se dois arquivos se contradisserem, não escolha por conta própria: peça os dois trechos e marque `BLOCKED`.
+O mapa de fontes de verdade está no [`README.md`](../README.md) §Fontes de verdade, e
+o mapa de arquivos/módulos para tarefas está em [`AGENT_MAP.md`](../AGENT_MAP.md).
+Para saber o milestone atual sem ler vários documentos, rode `swingtrade status`
+(ou `swingtrade next-milestone`). Se dois arquivos se contradisserem, não escolha por
+conta própria: peça os dois trechos e marque `BLOCKED`.
 
 ### 1.3 Palavras que você precisa reconhecer
 
@@ -59,14 +63,15 @@ Você não precisa calcular essas métricas manualmente. Precisa conferir se o r
 
 ## 2. Regras de segurança e custo
 
-1. Custo recorrente de dados, runtime, API e hospedagem: **US$ 0**. Somente recursos OCI explicitamente elegíveis ao Always Free e fontes com plano gratuito comprovado.
-2. Não iniciar um teste pago, trial, upgrade de Oracle ou assinatura de dados. Se não houver recurso gratuito, registrar `BLOCKED`.
-3. Não existe caminho de negociação `live` na V9. Não pedir que o Cline crie um.
-4. Nenhuma campanha nem ordem de estratégia é ligada automaticamente. A conta paper read-only, uma ordem de teste e uma campanha de estratégia são aprovações separadas.
-5. Testes unitários não usam a Internet nem credenciais.
-6. Nunca peça ao Cline que “termine o projeto inteiro”. Um milestone por vez.
-7. Nunca permita que o agente mude sinal, custos, sizing, thresholds ou gates apenas porque os testes falharam.
-8. Nunca use uma conta/chave alternativa para contornar a quota de um provedor.
+O contrato normativo completo está em [`AGENTS.md`](../AGENTS.md) §Segurança obrigatória.
+Para conduzir o dia a dia, basta lembrar:
+
+1. Custo recorrente de dados, runtime, API e hospedagem: **US$ 0**; sem trial, upgrade ou fallback pago.
+2. Não existe caminho `live` na V9 — não peça nem aceite um.
+3. Campanha, ordens e credenciais nunca são ativadas automaticamente; cada uma tem aprovação separada.
+4. Testes unitários não usam Internet nem credenciais; não peça ao Cline que “termine o projeto inteiro”.
+5. Nunca autorize mudar sinal, custos, sizing, thresholds ou gates porque um teste falhou.
+6. Nunca use conta/chave alternativa para contornar quota de provedor.
 
 ### Como agir quando o Cline diz `BLOCKED`
 
@@ -228,15 +233,16 @@ A Oracle pode reclamar instâncias ociosas. Não gere carga falsa para evitar is
 
 ## 8. Proibições que não mudam
 
-O contrato completo está em [`AGENTS.md`](../AGENTS.md). Essenciais:
+O contrato completo está em [`AGENTS.md`](../AGENTS.md); as listas não são repetidas
+aqui para não divergirem. Do ponto de vista de quem revisa um relatório, basta exigir:
 
-- Não criar nem habilitar modo `live`.
-- Não deixar chaves no prompt, Git, banco, relatório ou log.
-- Não usar dados pagos/trial/fallback oculto nem contornar quotas (IEX ≠ SIP).
-- Não mudar threshold/sizing/custo/universo/benchmark/fill/gates para obter aprovação.
-- Não abrir lockbox sem freeze e auditoria; não tratar timeout como rejeição; não reenviar ordens perdidas retroativamente.
-- Não remover resultados negativos nem reescrever histórico de experimento.
-- Não prometer lucro, fidelidade de fills ou disponibilidade Oracle.
+- nenhum segredo em prompt, Git, banco, relatório ou log;
+- nenhum caminho `live`, nenhuma ordem enviada sem autorização específica;
+- nenhuma mudança de threshold/sizing/custo/universo/benchmark/fill/gate para obter aprovação;
+- nenhum resultado negativo apagado ou reescrito;
+- nenhuma promessa de lucro, de fidelidade de fill ou de disponibilidade Oracle.
+
+Se o relatório não demonstrar isso, o milestone não é aprovado.
 
 ---
 

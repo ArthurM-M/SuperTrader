@@ -22,12 +22,45 @@ from swingtrade.data.calendar import (
     TradingCalendar,
     verify_calendar_artifact,
 )
+from swingtrade.error_catalog import CatalogError, catalog_payload
 from swingtrade.schedule.steps import plan_payload, plan_session
+from swingtrade.status import (
+    PROJECT_STATE_FILE,
+    ProjectStateError,
+    build_doctor,
+    build_status,
+    build_verification_plan,
+    config_diagnostics,
+    load_project_state,
+    load_verified_state,
+    next_milestone_payload,
+    render_human,
+    resolve_db_path,
+    verify_project_state,
+)
 from swingtrade.storage.csv_io import CsvContractError, export_all
 from swingtrade.storage.ledger import LedgerError, record_db_initialized
 from swingtrade.storage.manifest import ManifestError, load_manifest
 from swingtrade.storage.parquet import ParquetError, partition_dir, verify_partition
 from swingtrade.storage.sqlite import SchemaError, init_db
+
+# Comandos read-only expostos. `test_cli` garante que o parser e esta lista
+# permanecem idênticos; nenhum comando envia ordem, inicia campanha ou abre rede.
+COMMAND_NAMES: tuple[str, ...] = (
+    "validate-config",
+    "init-db",
+    "check-lock",
+    "export-csv",
+    "calendar-check",
+    "schedule-plan",
+    "datasets-verify",
+    "status",
+    "doctor",
+    "next-milestone",
+    "verify-milestone",
+    "verification-plan",
+    "error-codes",
+)
 
 
 class CliError(Exception):
@@ -35,6 +68,10 @@ class CliError(Exception):
         self.code = code
         self.message = message
         super().__init__(message)
+
+
+def _add_state_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--state", default=PROJECT_STATE_FILE)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -70,6 +107,37 @@ def build_parser() -> argparse.ArgumentParser:
     )
     datasets.add_argument("--root", required=True)
 
+    status = subparsers.add_parser("status", help="estado único do projeto, sem executar nada")
+    status.add_argument("--config", default="config.yaml")
+    _add_state_arguments(status)
+    status.add_argument("--format", choices=("json", "human"), default="json")
+
+    doctor = subparsers.add_parser("doctor", help="diagnóstico agregado somente leitura")
+    doctor.add_argument("--config", default="config.yaml")
+    _add_state_arguments(doctor)
+    doctor.add_argument("--format", choices=("json", "human"), default="json")
+
+    next_milestone = subparsers.add_parser(
+        "next-milestone", help="próximo milestone, bloqueios e testes"
+    )
+    _add_state_arguments(next_milestone)
+    next_milestone.add_argument("--format", choices=("json", "human"), default="json")
+
+    verify = subparsers.add_parser(
+        "verify-milestone", help="verifica coerência do estado do projeto"
+    )
+    _add_state_arguments(verify)
+    verify.add_argument("--root", default=None)
+
+    plan = subparsers.add_parser(
+        "verification-plan", help="markers, arquivos e comando de teste por milestone"
+    )
+    _add_state_arguments(plan)
+    plan.add_argument("--format", choices=("json", "human"), default="json")
+
+    catalog = subparsers.add_parser("error-codes", help="catálogo compacto de erros")
+    catalog.add_argument("--code", default=None)
+
     return parser
 
 
@@ -79,14 +147,7 @@ def _print(payload: dict[str, object], *, error: bool = False) -> None:
 
 
 def _resolve_db(config_path: Path, configured: str | None) -> Path:
-    loaded = load_config(config_path)
-    root = Path(loaded.config.app.project_root)
-    if not root.is_absolute():
-        root = config_path.parent / root
-    db_path = Path(configured or loaded.config.data.sqlite_db)
-    if db_path.is_absolute():
-        return db_path
-    return root / db_path
+    return resolve_db_path(load_config(config_path), configured)
 
 
 def _cmd_validate(args: argparse.Namespace) -> int:
@@ -213,6 +274,70 @@ def _cmd_schedule_plan(args: argparse.Namespace) -> int:
     return 0
 
 
+def _emit(payload: dict[str, object], output_format: str) -> None:
+    if output_format == "human":
+        sys.stdout.write(render_human(payload) + "\n")
+    else:
+        _print(payload)
+
+
+def _cmd_status(args: argparse.Namespace) -> int:
+    state = load_verified_state(args.state)
+    _, config = config_diagnostics(Path(args.config))
+    _emit(build_status(state, config=config), args.format)
+    return 0
+
+
+def _cmd_doctor(args: argparse.Namespace) -> int:
+    state = load_verified_state(args.state)
+    payload = build_doctor(state, config_path=Path(args.config), commands=COMMAND_NAMES)
+    _emit(payload, args.format)
+    return 0 if payload["status"] == "OK" else 2
+
+
+def _cmd_next_milestone(args: argparse.Namespace) -> int:
+    state = load_verified_state(args.state)
+    _emit(next_milestone_payload(state), args.format)
+    return 0
+
+
+def _cmd_verify_milestone(args: argparse.Namespace) -> int:
+    state = load_project_state(args.state)
+    root = Path(args.root) if args.root is not None else Path(args.state).resolve().parent
+    problems = verify_project_state(state, root)
+    if problems:
+        _print(
+            {
+                "status": "FAIL",
+                "problems": [
+                    {"code": problem.code, "detail": problem.detail} for problem in problems
+                ],
+            },
+            error=True,
+        )
+        return 2
+    _print(
+        {
+            "status": "OK",
+            "milestones": len(state.milestones),
+            "last_completed": state.last_completed,
+            "next": state.next,
+        }
+    )
+    return 0
+
+
+def _cmd_verification_plan(args: argparse.Namespace) -> int:
+    state = load_verified_state(args.state)
+    _emit(build_verification_plan(state), args.format)
+    return 0
+
+
+def _cmd_error_codes(args: argparse.Namespace) -> int:
+    _print(catalog_payload(args.code))
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -224,6 +349,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         "calendar-check": _cmd_calendar_check,
         "schedule-plan": _cmd_schedule_plan,
         "datasets-verify": _cmd_datasets_verify,
+        "status": _cmd_status,
+        "doctor": _cmd_doctor,
+        "next-milestone": _cmd_next_milestone,
+        "verify-milestone": _cmd_verify_milestone,
+        "verification-plan": _cmd_verification_plan,
+        "error-codes": _cmd_error_codes,
     }
     try:
         return handlers[args.command](args)
@@ -236,6 +367,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         CalendarError,
         ManifestError,
         ParquetError,
+        ProjectStateError,
+        CatalogError,
         CliError,
     ) as exc:
         code = getattr(exc, "code", "CLI_ERROR")
