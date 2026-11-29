@@ -44,7 +44,7 @@ markers = [
   "m0: milestone M0",
   "m1: milestone M1-A",
   "m2a: milestone M2a (não implementado)",
-  "m2b: milestone M2b (não implementado)",
+  "m2b: milestone M2b (ordem controlada offline)",
   "m2c: milestone M2c (não implementado)",
   "m3: milestone M3 (não implementado)",
   "m4: milestone M4 (não implementado)",

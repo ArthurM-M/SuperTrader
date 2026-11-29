@@ -156,7 +156,7 @@ def test_next_milestone_payload(capsys: pytest.CaptureFixture[str]) -> None:
     assert payload["next"]["id"] == "M2b"
     assert payload["next"]["blocked_by"] == ["B-005"]
     assert payload["next"]["test_gap_reason"]
-    assert payload["next"]["command"] == 'pytest -m "safety or meta"'
+    assert payload["next"]["command"] == 'pytest -m "safety or meta or m2b"'
 
 
 def _set_next(mapping: dict[str, Any]) -> None:

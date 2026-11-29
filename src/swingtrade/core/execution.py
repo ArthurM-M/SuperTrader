@@ -31,8 +31,8 @@ ORDER_MUTATING_SDK_METHODS: frozenset[str] = frozenset(
     }
 )
 
-# Vazio no M0. M2b deve adicionar explicitamente o módulo autorizado.
-ORDER_CAPABLE_MODULES: frozenset[str] = frozenset()
+# Somente o adaptador controlado do M2b pode chamar métodos mutantes.
+ORDER_CAPABLE_MODULES: frozenset[str] = frozenset({"swingtrade.broker.controlled_order"})
 
 ExecutionIntent = Literal["strategy", "controlled_test"]
 
@@ -81,7 +81,12 @@ def _validate_paper_endpoint(endpoint: str) -> None:
         )
 
 
-def require_paper_execution(controls: ExecutionControls, intent: ExecutionIntent) -> None:
+def require_paper_execution(
+    controls: ExecutionControls,
+    intent: ExecutionIntent,
+    *,
+    controlled_test_authorized: bool = False,
+) -> None:
     """Falha fechado se qualquer controle paper obrigatório estiver ausente."""
     if controls.mode != "paper":
         raise ExecutionGuardError("EXECUTION_MODE_NOT_PAPER", "modo diferente de paper")
@@ -99,10 +104,22 @@ def require_paper_execution(controls: ExecutionControls, intent: ExecutionIntent
         )
 
     if intent == "controlled_test":
-        raise ExecutionGuardError(
-            "EXECUTION_CONTROLLED_TEST_NOT_AUTHORIZED",
-            "ordem controlada exige autorização específica do M2b",
-        )
+        if controlled_test_authorized is not True:
+            raise ExecutionGuardError(
+                "EXECUTION_CONTROLLED_TEST_NOT_AUTHORIZED",
+                "ordem controlada exige autorização específica do M2b",
+            )
+        if controls.campaign_enabled is not False:
+            raise ExecutionGuardError(
+                "EXECUTION_CONTROLLED_TEST_NOT_AUTHORIZED",
+                "teste controlado não pode iniciar campanha",
+            )
+        if controls.strategy_orders_enabled is not False:
+            raise ExecutionGuardError(
+                "EXECUTION_CONTROLLED_TEST_NOT_AUTHORIZED",
+                "teste controlado não pode habilitar ordens da estratégia",
+            )
+        return
     if intent != "strategy":
         raise ExecutionGuardError("EXECUTION_INTENT_INVALID", "intenção de execução desconhecida")
 

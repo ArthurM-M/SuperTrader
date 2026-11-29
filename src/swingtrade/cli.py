@@ -1,4 +1,4 @@
-"""CLI mínima do M0. Não existe comando de ordem, compra ou venda."""
+"""CLI de diagnóstico, persistência e teste Paper controlado."""
 
 from __future__ import annotations
 
@@ -8,14 +8,23 @@ import sqlite3
 import sys
 from collections.abc import Sequence
 from datetime import date
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from swingtrade import __version__
 from swingtrade.broker.client import build_paper_client
+from swingtrade.broker.controlled_order import (
+    ControlledOrderError,
+    ControlledOrderPlan,
+    cancel_controlled_order,
+    submit_controlled_order,
+    validate_controlled_order,
+)
 from swingtrade.broker.errors import BrokerError
 from swingtrade.broker.report import build_readonly_report
 from swingtrade.config import load_config
 from swingtrade.config.errors import ConfigError
+from swingtrade.core.execution import controls_from_config
 from swingtrade.core.lock import InstanceLock, InstanceLockError
 from swingtrade.core.time import parse_iso_utc, utc_now
 from swingtrade.data.calendar import (
@@ -47,14 +56,15 @@ from swingtrade.storage.manifest import ManifestError, load_manifest
 from swingtrade.storage.parquet import ParquetError, partition_dir, verify_partition
 from swingtrade.storage.sqlite import SchemaError, init_db
 
-# Comandos read-only expostos. `test_cli` garante que o parser e esta lista
-# permanecem idênticos; nenhum comando envia ordem ou inicia campanha. Apenas
-# `paper-account` (M2a) abre rede, e somente para leitura da conta paper.
+# Comandos expostos. `test_cli` garante que o parser e esta lista permanecem
+# idênticos; `paper-order-test` só muta ordem quando recebe --execute após
+# autorização humana explícita.
 COMMAND_NAMES: tuple[str, ...] = (
     "validate-config",
     "init-db",
     "check-lock",
     "paper-account",
+    "paper-order-test",
     "export-csv",
     "calendar-check",
     "schedule-plan",
@@ -97,6 +107,25 @@ def build_parser() -> argparse.ArgumentParser:
         "paper-account", help="leitura read-only da conta Alpaca Paper (M2a)"
     )
     paper_account.add_argument("--config", default="config.yaml")
+
+    order_test = subparsers.add_parser(
+        "paper-order-test",
+        help="plano ou teste isolado de uma ordem Paper controlada (M2b)",
+    )
+    order_test.add_argument("--config", default="config.yaml")
+    order_test.add_argument("--db", default=None)
+    order_test.add_argument("--symbol", required=True)
+    order_test.add_argument("--side", choices=("buy",), required=True)
+    order_test.add_argument("--qty", required=True)
+    order_test.add_argument("--limit-price", required=True)
+    order_test.add_argument("--reference-price", required=True)
+    order_test.add_argument("--approval-ref", required=True)
+    order_test.add_argument("--client-order-id", required=True)
+    order_test.add_argument(
+        "--execute",
+        action="store_true",
+        help="executar somente após autorização humana explícita da ordem",
+    )
 
     export = subparsers.add_parser("export-csv", help="exporta o ledger para CSV")
     export.add_argument("--db", required=True)
@@ -206,6 +235,95 @@ def _cmd_paper_account(args: argparse.Namespace) -> int:
     client = build_paper_client(loaded.config)
     report = build_readonly_report(client, loaded.config)
     _print(report)
+    return 0
+
+
+def _decimal_argument(value: str, name: str) -> Decimal:
+    try:
+        parsed = Decimal(value)
+    except InvalidOperation as exc:
+        raise CliError("CONTROLLED_ORDER_INVALID", f"{name} inválido") from exc
+    if not parsed.is_finite():
+        raise CliError("CONTROLLED_ORDER_INVALID", f"{name} inválido")
+    return parsed
+
+
+def _cmd_paper_order_test(args: argparse.Namespace) -> int:
+    loaded = load_config(Path(args.config))
+    plan = ControlledOrderPlan(
+        symbol=args.symbol.upper(),
+        side=args.side,
+        qty=_decimal_argument(args.qty, "quantidade"),
+        limit_price=_decimal_argument(args.limit_price, "limite"),
+        approval_ref=args.approval_ref,
+        client_order_id=args.client_order_id,
+    )
+    reference_price = _decimal_argument(args.reference_price, "preço de referência")
+    validate_controlled_order(plan, reference_price=reference_price)
+
+    payload: dict[str, object] = {
+        "status": "PLAN_ONLY",
+        "milestone": "M2b",
+        "executed": False,
+        "symbol": plan.symbol,
+        "side": plan.side,
+        "qty": str(plan.qty),
+        "limit_price": str(plan.limit_price),
+        "reference_price": str(reference_price),
+        "time_in_force": "day",
+        "approval_ref": plan.approval_ref,
+        "client_order_id": plan.client_order_id,
+    }
+    if not args.execute:
+        _print(payload)
+        return 0
+
+    db_path = Path(args.db) if args.db is not None else _resolve_db(Path(args.config), None)
+    conn = init_db(db_path)
+    client = build_paper_client(loaded.config)
+    preflight = build_readonly_report(client, loaded.config)
+    if int(preflight["open_orders"]["count"]) != 0:
+        conn.close()
+        raise CliError(
+            "CONTROLLED_ORDER_RECONCILIATION_REQUIRED",
+            "ordens abertas existentes impedem o teste controlado",
+        )
+    if preflight["positions"]["count"] != 0:
+        conn.close()
+        raise CliError(
+            "CONTROLLED_ORDER_RECONCILIATION_REQUIRED",
+            "posições existentes impedem o teste controlado",
+        )
+
+    controls = controls_from_config(loaded.config)
+    try:
+        submitted = submit_controlled_order(
+            client,
+            loaded.config,
+            conn,
+            plan,
+            controls,
+            reference_price=reference_price,
+        )
+        cancelled = (
+            cancel_controlled_order(
+                client,
+                loaded.config,
+                conn,
+                plan,
+                controls,
+            )
+            if submitted["status"].lower() not in {"rejected", "canceled", "cancelled", "expired"}
+            else None
+        )
+    finally:
+        conn.close()
+
+    payload["status"] = "OK"
+    payload["executed"] = True
+    payload["submission"] = submitted
+    payload["cancellation"] = cancelled
+    _print(payload)
     return 0
 
 
@@ -364,6 +482,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "init-db": _cmd_init_db,
         "check-lock": _cmd_check_lock,
         "paper-account": _cmd_paper_account,
+        "paper-order-test": _cmd_paper_order_test,
         "export-csv": _cmd_export_csv,
         "calendar-check": _cmd_calendar_check,
         "schedule-plan": _cmd_schedule_plan,
@@ -379,6 +498,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return handlers[args.command](args)
     except (
         BrokerError,
+        ControlledOrderError,
         ConfigError,
         LedgerError,
         SchemaError,

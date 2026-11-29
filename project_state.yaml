@@ -75,8 +75,11 @@ milestones:
     status: NOT_STARTED
     accepted: null
     evidence: [docs/IMPLEMENTATION_PLAN.md]
-    files: [src/swingtrade/core/execution.py]
-    test_markers: []
+    files:
+      - src/swingtrade/core/execution.py
+      - src/swingtrade/broker/controlled_order.py
+      - src/swingtrade/cli.py
+    test_markers: [m2b]
     test_gap_reason: "Envio real de ordem não é testável offline; aprovação e ordem exata são humanas."
     blocked_by: [B-005]
     requires_approval: true

@@ -41,8 +41,10 @@ def test_real_source_has_no_security_violations() -> None:
     assert scan_tree(PROJECT_ROOT / "src") == []
 
 
-def test_order_capable_modules_empty_in_m0() -> None:
-    assert ORDER_CAPABLE_MODULES == frozenset()
+def test_order_capable_module_is_limited_to_m2b() -> None:
+    assert ORDER_CAPABLE_MODULES == frozenset(
+        {"swingtrade.broker.controlled_order"}
+    )
 
 
 def test_guard_allows_complete_controls() -> None:
@@ -91,6 +93,24 @@ def test_controlled_test_stays_blocked() -> None:
     with pytest.raises(ExecutionGuardError) as exc_info:
         require_paper_execution(_controls(), "controlled_test")
     assert exc_info.value.code == "EXECUTION_CONTROLLED_TEST_NOT_AUTHORIZED"
+
+
+def test_controlled_test_requires_explicit_authorization() -> None:
+    with pytest.raises(ExecutionGuardError) as exc_info:
+        require_paper_execution(
+            _controls(),
+            "controlled_test",
+            controlled_test_authorized=False,
+        )
+    assert exc_info.value.code == "EXECUTION_CONTROLLED_TEST_NOT_AUTHORIZED"
+
+
+def test_controlled_test_allows_explicit_authorization() -> None:
+    require_paper_execution(
+        _controls(campaign_enabled=False, strategy_orders_enabled=False),
+        "controlled_test",
+        controlled_test_authorized=True,
+    )
 
 
 def test_invalid_intent() -> None:

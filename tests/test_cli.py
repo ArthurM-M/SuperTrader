@@ -72,6 +72,37 @@ def test_check_lock(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert _json(capsys.readouterr().out)["status"] == "OK"
 
 
+@pytest.mark.m2b
+def test_paper_order_test_dry_run_never_executes(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert (
+        main(
+            [
+                "paper-order-test",
+                "--symbol",
+                "AAPL",
+                "--side",
+                "buy",
+                "--qty",
+                "0.1",
+                "--limit-price",
+                "209",
+                "--reference-price",
+                "210",
+                "--approval-ref",
+                "M2B-ORDER-001",
+                "--client-order-id",
+                "m2b-aapl-001",
+            ]
+        )
+        == 0
+    )
+    payload = _json(capsys.readouterr().out)
+    assert payload["status"] == "PLAN_ONLY"
+    assert payload["executed"] is False
+
+
 def test_unknown_command_exits() -> None:
     with pytest.raises(SystemExit):
         main(["submit-order"])

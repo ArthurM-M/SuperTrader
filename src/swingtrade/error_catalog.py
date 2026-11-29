@@ -94,7 +94,7 @@ FAMILIES: tuple[ErrorFamily, ...] = (
     ErrorFamily(
         name="broker",
         modules=("swingtrade.broker",),
-        meaning="adaptador Alpaca Paper read-only falhou (credenciais, endpoint ou rede)",
+        meaning="adaptador Alpaca Paper falhou (credenciais, endpoint, rede ou ordem)",
         action="conferir credenciais/endpoint/host; não contornar os guardrails paper",
         kind=ErrorKind.TECHNICAL,
         rerun_after_fix=True,
@@ -103,6 +103,11 @@ FAMILIES: tuple[ErrorFamily, ...] = (
             "ALPACA_CREDENTIALS_MISSING",
             "ALPACA_ENDPOINT_NOT_PAPER",
             "ALPACA_REQUEST_FAILED",
+            "CONTROLLED_ORDER_APPROVAL_INVALID",
+            "CONTROLLED_ORDER_INVALID",
+            "CONTROLLED_ORDER_LIMIT_NOT_SAFE",
+            "CONTROLLED_ORDER_RECONCILIATION_REQUIRED",
+            "CONTROLLED_ORDER_SUBMISSION_UNKNOWN",
         ),
     ),
     ErrorFamily(
