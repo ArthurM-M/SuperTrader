@@ -127,12 +127,39 @@ def _status(value: Any) -> str:
     return str(enum_value) if enum_value is not None else "UNKNOWN"
 
 
+def _find_order_by_client_id(client: Any, plan: ControlledOrderPlan) -> Any | None:
+    try:
+        return client.get_order_by_client_id(plan.client_order_id)
+    except APIError as exc:
+        if getattr(exc, "status_code", None) == 404:
+            return None
+        raise ControlledOrderError(
+            "CONTROLLED_ORDER_RECONCILIATION_REQUIRED",
+            "consulta por client_order_id falhou; reconciliação necessária",
+        ) from None
+    except (TimeoutError, OSError):
+        raise ControlledOrderError(
+            "CONTROLLED_ORDER_RECONCILIATION_REQUIRED",
+            "consulta por client_order_id ambígua; reconciliação necessária",
+        ) from None
+
+
+def _order_uuid(order: Any) -> str:
+    order_id = getattr(order, "id", None)
+    if order_id is None or not str(order_id):
+        raise ControlledOrderError(
+            "CONTROLLED_ORDER_RECONCILIATION_REQUIRED",
+            "corretora não retornou o UUID necessário para cancelamento",
+        )
+    return str(order_id)
+
+
 def reconcile_controlled_order(
     client: Any,
     plan: ControlledOrderPlan,
 ) -> dict[str, str]:
     try:
-        order = client.get_order_by_id(plan.client_order_id)
+        order = client.get_order_by_client_id(plan.client_order_id)
     except (APIError, TimeoutError, OSError):
         raise ControlledOrderError(
             "CONTROLLED_ORDER_RECONCILIATION_REQUIRED",
@@ -161,6 +188,17 @@ def submit_controlled_order(
     )
 
     persist_controlled_order_event(conn, plan, "CREATED")
+    existing = _find_order_by_client_id(client, plan)
+    if existing is not None:
+        status = _status(existing)
+        persist_controlled_order_event(
+            conn,
+            plan,
+            status.upper(),
+            detail={"broker_status": status, "reconciled_before_submit": True},
+        )
+        return {"status": status, "client_order_id": plan.client_order_id}
+
     persist_controlled_order_event(conn, plan, "SUBMITTING")
     request = LimitOrderRequest(
         symbol=plan.symbol,
@@ -222,9 +260,25 @@ def cancel_controlled_order(
         "controlled_test",
         controlled_test_authorized=True,
     )
-    persist_controlled_order_event(conn, plan, "CANCEL_REQUESTED")
     try:
-        client.cancel_order_by_id(plan.client_order_id)
+        current_order = _find_order_by_client_id(client, plan)
+        if current_order is None:
+            raise ControlledOrderError(
+                "CONTROLLED_ORDER_RECONCILIATION_REQUIRED",
+                "ordem não encontrada antes do cancelamento",
+            )
+        current_status = _status(current_order).lower()
+        if current_status in {"canceled", "cancelled", "rejected", "expired", "filled"}:
+            reconciled = reconcile_controlled_order(client, plan)
+            persist_controlled_order_event(
+                conn,
+                plan,
+                reconciled["status"].upper(),
+                detail=reconciled,
+            )
+            return reconciled
+        persist_controlled_order_event(conn, plan, "CANCEL_REQUESTED")
+        client.cancel_order_by_id(_order_uuid(current_order))
     except (TimeoutError, OSError):
         persist_controlled_order_event(
             conn,
