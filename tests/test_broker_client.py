@@ -289,6 +289,20 @@ def test_read_failure_becomes_sanitized_broker_error(config_path) -> None:
     assert exc.value.code == "ALPACA_REQUEST_FAILED"
 
 
+def test_api_error_reports_http_status_without_secrets(config_path) -> None:
+    cfg = load_config(config_path).config
+    http_error = SimpleNamespace(response=SimpleNamespace(status_code=401))
+
+    class FailingClient:
+        def get_account(self):
+            raise APIError("boom", http_error=http_error)
+
+    with pytest.raises(BrokerError) as exc:
+        build_readonly_report(FailingClient(), cfg)
+    assert exc.value.code == "ALPACA_REQUEST_FAILED"
+    assert "HTTP 401" in str(exc.value)
+
+
 def test_network_failure_becomes_sanitized_broker_error(config_path) -> None:
     cfg = load_config(config_path).config
 

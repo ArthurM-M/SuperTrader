@@ -83,8 +83,12 @@ def sanitize_orders(orders: Any) -> list[dict[str, Any]]:
 def _read(fn: Any, *args: Any) -> Any:
     try:
         return fn(*args)
-    except APIError:
-        raise BrokerError("ALPACA_REQUEST_FAILED", "a API da Alpaca recusou a leitura") from None
+    except APIError as exc:
+        status = getattr(exc, "status_code", None)
+        detail = f" (HTTP {status})" if status is not None else ""
+        raise BrokerError(
+            "ALPACA_REQUEST_FAILED", f"a API da Alpaca recusou a leitura{detail}"
+        ) from None
     except OSError:
         raise BrokerError("ALPACA_REQUEST_FAILED", "falha de rede ao consultar a Alpaca") from None
 
