@@ -10,11 +10,11 @@
 
 release: "V9"
 package_version: "0.1.0"
-state_updated: "2026-11-24"
+state_updated: "2026-11-29"
 
 order: [M0, M1-A, M1-B, M2a, M2b, M2c, M3, M4, M5, M6, M7, I1, I2, I3]
-last_completed: M1-A
-next: M1-B
+last_completed: M1-B
+next: M2a
 
 milestones:
   M0:
@@ -42,13 +42,13 @@ milestones:
 
   M1-B:
     title: "Qualificação do host doméstico Debian Trixie (timers desligados)"
-    status: NOT_STARTED
-    accepted: null
-    evidence: [docs/ORACLE_FREE_RUNBOOK.md, docs/decisions.md]
+    status: PASS
+    accepted: "2026-11-29"
+    evidence: [docs/ORACLE_FREE_RUNBOOK.md, docs/decisions.md, reports/M1_B_EVIDENCE.md]
     files: [docs/ORACLE_FREE_RUNBOOK.md]
     test_markers: [config, meta]
     test_gap_reason: "Qualificação do host, acesso e destino externo de backup exigem evidência manual; testes automatizados não comprovam hardware/conectividade."
-    blocked_by: [B-017]
+    blocked_by: []
     requires_approval: true
 
   M2a:
@@ -189,7 +189,6 @@ blockers:
   B-014: {label: "quota ledger/preflight", blocks: [M2c]}
   B-015: {label: "backup/restore verificável", blocks: [M6, M7]}
   B-016: {label: "N do DSR", blocks: [M4]}
-  B-017: {label: "qualificação do host doméstico Debian Trixie", blocks: [M1-B]}
 
 # Aprovações humanas ainda abertas (texto em docs/decisions.md).
 pending_approvals: [D-017, D-021, D-026]
@@ -198,6 +197,7 @@ criteria:
   - {milestone: M0, ids: "M0-01..M0-13", status: PASS, evidence: reports/M1_EVIDENCE.md}
   - {milestone: M0, ids: "M0-14", status: DEFERRED, evidence: docs/decisions.md}
   - {milestone: M1-A, ids: "M1A-01..M1A-26", status: PASS, evidence: reports/M1_EVIDENCE.md}
+  - {milestone: M1-B, ids: "M1B-01..M1B-11", status: PASS, evidence: reports/M1_B_EVIDENCE.md}
 
 out_of_scope:
   - "Caminho live, adaptador ou endpoint de ordem real."

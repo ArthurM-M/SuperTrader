@@ -72,7 +72,7 @@ Monólito modular; SQLite para estado operacional, eventos, campanhas e trials; 
 - **B-014 Quota ledger/preflight — BLOCKING para backfill em lote:** implementar contabilidade persistente e testar bloqueios por limite/margem antes de autorizar uso de Tiingo.
 - **B-015 Backup/restore verificável — BLOCKING para M7:** provar backup externo, hash, restauração isolada e reconciliação após recuperação.
 - **B-013 Volume de liquidez gratuito — BLOCKING até M2c:** Tiingo EOD Composite é candidato de US$0 para uso `EXPLORATORY`, sujeito à comprovação do campo/cobertura/limites/licença; não é automaticamente SIP. Se falhar, manter `shadow`; nunca usar IEX como substituto.
-- **B-017 Qualificação do host doméstico — BLOCKING para M1-B:** coletar e aprovar as evidências do preflight em `ORACLE_FREE_RUNBOOK.md` §8. Até o aceite, nenhum segredo, serviço ou timer é configurado. B-011 fica superseded e deixa de bloquear o estado atual.
+- **B-017 Qualificação do host doméstico — RESOLVED (M1-B PASS, 2026-11-29):** evidências do preflight em `ORACLE_FREE_RUNBOOK.md` §8 coletadas e aceitas (D-041); nenhum segredo, serviço ou timer configurado. B-011 permanece superseded.
 
 ### D-018 — Volume IEX, volume composto e liquidez — APPROVED com gate humano
 
@@ -245,3 +245,9 @@ O runtime V9 será hospedado no computador doméstico do proprietário com Debia
 M1-B qualifica o host real antes de qualquer credencial, serviço ou timer: comprovar Debian Trixie, recursos/disco, relógio, conectividade de saída, reinício, Python 3.12 isolado sem substituir o Python do sistema, usuário sem privilégios e administração sem exposição pública. A disponibilidade de energia, internet e máquina não é garantida; indisponibilidade gera `MISSED_WINDOW`, sem catch-up. Não comprar equipamento/serviço nem abrir portas públicas como parte do milestone.
 
 Antes de M7, M6 deve demonstrar backup consistente fora do host em destino já disponível e sem gasto recorrente aprovado, retenção/capacidade suficientes, exclusão de segredos, restore isolado, integridade, RPO/RTO observados e reconciliação com Alpaca. Backup no próprio host não atende ao requisito. Se não houver destino externo adequado ou ocorrer falha de backup/restore, manter campanha/ordens bloqueadas. SSH/administração fica na LAN ou em mecanismo de acesso privado previamente aprovado; não encaminhar portas administrativas à Internet.
+
+## M1-B — aceite da qualificação do host (2026-11-29)
+
+### D-041 — Aceite do M1-B (host doméstico Debian Trixie) — APPROVED (2026-11-29)
+
+M1-B qualificado no host doméstico real e aceito pelo proprietário: Debian 13 (trixie); recursos e disco suficientes; Python 3.12 isolado via `uv` sem substituir o Python do sistema; relógio NTP sincronizado e saída HTTPS funcional; usuário de serviço sem privilégio de execução; persistência comprovada após reboot real; nenhum serviço/timer, credencial ou porta pública; administração restrita à LAN (teste externo negativo para 22/9090). O destino de backup externo foi identificado como um computador separado do host, já disponível e sem gasto recorrente, com smoke test de cópia/hash sem dados sensíveis. Evidência em [`../reports/M1_B_EVIDENCE.md`](../reports/M1_B_EVIDENCE.md). `B-017` fica `RESOLVED`. Não há caminho `live`, campanha ou ordem habilitados; backup operacional, restore/RPO/RTO e hardening (firewall/UPnP) permanecem no M6.

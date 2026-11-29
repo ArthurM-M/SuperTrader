@@ -9,9 +9,9 @@ SHA-256 dos arquivos entregues; o próprio manifesto é excluído para evitar au
 | `.python-version` | 5 | `7b55f8e67b5623c4bef3fa691288da9437d79d3aba156de48d481db32ac7d16d` |
 | `AGENTS.md` | 6031 | `6917da2dd90f27c7bf068677fbd118227c6b023981e065bc62039e4dedceac78` |
 | `AGENT_MAP.md` | 5467 | `eaaa455aa4c16dec47093e344a75eb86752b3672fc2ccf647861a7f12b1fc3fd` |
-| `README.md` | 5326 | `31512923d1275e62db2d6ed58e9a9b39ef49041005de303ae57aae58e12a93ba` |
+| `README.md` | 5331 | `ecfa1a5f7f872c8c1f212d17fe3248215195cbeb4da687932be6d2516f613d51` |
 | `config.yaml` | 11965 | `5430f460b4701044a3b7dbd5b24cc2f4859143e6f093e8fdb23e16cc83d2a4d1` |
-| `docs/CHANGELOG.md` | 10617 | `d851bee25358fc513b7839ba81d332b4bb990e54e89a7d0e6a5c79c86d17339a` |
+| `docs/CHANGELOG.md` | 11748 | `9a98887f50e0429252b44a3804971e9c7a0c76a8cde107625d28d1274f3cd8ce` |
 | `docs/DATA_SOURCE_AUDIT.md` | 8697 | `b17bedf2673d94ca9a96e0d538176e1c592955222bfd1edd04ac9cf12f1e9099` |
 | `docs/ERROR_CODES.md` | 2447 | `3996825c508b99596a0caab37cb16cf9842f44be87342ac2eb107b546152ede5` |
 | `docs/GUI_SPEC.md` | 16472 | `b4eac8d39bc9a89ccd513ab31087b33adaf7ecd367c3b7932b75f132f78d548e` |
@@ -21,9 +21,10 @@ SHA-256 dos arquivos entregues; o próprio manifesto é excluído para evitar au
 | `docs/SPEC.md` | 69092 | `7efe35680808d557d371242b11b7f3841d73f4c86d45a43cc99ba835b9c6d83e` |
 | `docs/VALIDATION_SPEC.md` | 21049 | `38725a3b8e125628f203414fb4e505cfa746a0616caaa16408604c675e98dced` |
 | `docs/VIBECODING_GUIDE.md` | 18467 | `ba87350e69f3b79e183931303fd087ecfe759b8f619c76f570fc06416bbd650c` |
-| `docs/decisions.md` | 22729 | `7ab96d36ea9fda650313c11dc0a4cc89c690e58d272a133f78681f80b3e0b549` |
-| `project_state.yaml` | 9521 | `76c710706e6ffc78e0c99d5480669bd2d673f7fc97ada42399726c0085df2852` |
+| `docs/decisions.md` | 23720 | `814105427c87e62548b8d5cfa1ea45b66a7790624535c60db38ce1d7910be246` |
+| `project_state.yaml` | 9553 | `1ffe744d8b38cc58e18d0192b36306c44df3fdbf8f7790e71d3d1326aeb0e1b8` |
 | `pyproject.toml` | 1984 | `dc4dbd3150554af68b430eccf15fe637e6ce3b5c99fe9919e4c2db796371e641` |
+| `reports/M1_B_EVIDENCE.md` | 2868 | `b383de9c50c7ead725c9b0771c6361af9b9041c37f2981b4de0d9030d2c0da58` |
 | `reports/M1_EVIDENCE.md` | 32196 | `92b8b76c4152f99cfa1cb4ac69f692699f9c7c6d868a396542f7d96393ee5738` |
 | `reports/M1_SUMMARY.md` | 2208 | `2346631363a718c2e8eaebea68ea20a0e5694e926c8ccf05d99dbb1bfe848e79` |
 | `scripts/build_nyse_calendar.py` | 7835 | `17ddf6cfa864a5a4cca1f677e9d2f6c3341a2ca0599a186a63271de48bab8b44` |
@@ -104,7 +105,7 @@ SHA-256 dos arquivos entregues; o próprio manifesto é excluído para evitar au
 | `tests/test_scheduler_plan.py` | 4546 | `b49892cd48a8e6c1a488732150f4d6bb470130b2a64c9edc2ae367d538f413cf` |
 | `tests/test_schema_migration.py` | 4015 | `38c0a8aefa019ec5282e6a9dc3f0fbcb23fd5e9f2d147453a52f588b15b5215c` |
 | `tests/test_security_invariants.py` | 9668 | `315dc423a67dba3653d79084691e2eb03b0d4f615a4658bc815f7cee9989dc86` |
-| `tests/test_status.py` | 9527 | `50d2b48ac21d515f813aa76f2a8a8b3f71bee4390f5099bb742585ce81fb8b52` |
+| `tests/test_status.py` | 9498 | `b1e8f29401d5e2c38e31a76f7d25145b5157c7254d0b25053374433d33312606` |
 | `tests/test_storage_schema.py` | 4947 | `604defc72e5f9930c14b48f5d9ef715c067bd0aab058f93e6bdd3dd3feb20f6f` |
 | `tests/test_time.py` | 650 | `9159e63f5012361beec4351adc88b6a9f825cc5affd841959de83dd154cd81e8` |
 | `tests/test_trials_ledger.py` | 6806 | `b11b5db1f22fc32b7f7deffec4e254f1a7b5e21fb582ff36fdb1f58e681aa313` |

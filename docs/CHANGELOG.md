@@ -2,6 +2,13 @@
 
 Histórico de versões e aceites. Evidências técnicas: [`../reports/M1_EVIDENCE.md`](../reports/M1_EVIDENCE.md) (resumo em [`../reports/M1_SUMMARY.md`](../reports/M1_SUMMARY.md)). Decisões: [`decisions.md`](decisions.md).
 
+## M1-B — aceito: qualificação do host Debian Trixie (29/11/2026)
+
+- M1-B `PASS` (D-041). Host doméstico real qualificado: Debian 13 (trixie); Python 3.12 isolado via `uv` sem substituir o Python do sistema; NTP e saída HTTPS; usuário de serviço sem privilégio; persistência após reboot real; nenhum serviço/timer, credencial ou porta pública; administração só LAN (teste externo negativo para 22/9090). UPnP ligado e `ufw` inativo ficam como hardening de M6.
+- Destino de backup externo identificado: computador separado do host, já disponível, sem gasto recorrente, com smoke test de cópia/hash sem dados sensíveis. Backup operacional/restore/RPO/RTO permanecem em M6.
+- Verificação no host: `doctor`, `calendar-check`, `status`, `next-milestone`, `verify-milestone` OK; `pytest -m "safety or meta or config"` → 242 passed; suíte completa → 346 passed. `config.yaml` inalterado (`5430f460…`).
+- Estado: `last_completed: M1-B`, `next: M2a`; `B-017` `RESOLVED`. Evidência em [`../reports/M1_B_EVIDENCE.md`](../reports/M1_B_EVIDENCE.md). Nenhum timer/serviço/campanha habilitado; nenhuma credencial.
+
 ## Simplificação operacional e consultabilidade — 24/11/2026
 
 Sem alteração de matemática, thresholds, gates, `config.yaml` ou comportamento aprovado.
