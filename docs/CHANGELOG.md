@@ -2,6 +2,13 @@
 
 Histórico de versões e aceites. Evidências técnicas: [`../reports/M1_EVIDENCE.md`](../reports/M1_EVIDENCE.md) (resumo em [`../reports/M1_SUMMARY.md`](../reports/M1_SUMMARY.md)). Decisões: [`decisions.md`](decisions.md).
 
+## M2a — aceito: Alpaca Paper read-only (29/11/2026)
+
+- M2a `PASS` (D-043). Cliente `swingtrade.broker` estritamente read-only: `TradingClient(..., paper=True)` com endpoint fixo `https://paper-api.alpaca.markets`, defesa de base URL e comando `swingtrade paper-account` (falha antes da rede sem credenciais). Relatório sanitizado (sem `id`/`account_number`/segredos). Dependência `alpaca-py==0.45.0`.
+- Smoke test real no host: conta paper `ACTIVE`, feed `IEX` (≠ SIP, D-015), relógio fresco (~0,4 s), 0 posições e 0 ordens abertas, `order_mutation=false`.
+- Capital de referência `risk.initial_cash_usd` alterado de 900.0 para 100000.0 para alinhar ao saldo paper (D-042); `B-012` `RESOLVED`. `config.yaml` SHA-256 `a0fb1b2a…`.
+- Suíte: 367 passed; `ruff`/`ruff format --check`/`mypy` limpos. Evidência em [`../reports/M2a_EVIDENCE.md`](../reports/M2a_EVIDENCE.md). Estado: `last_completed: M2a`, `next: M2b` (`B-005`). Nenhuma ordem/campanha/timer habilitado.
+
 ## M1-B — aceito: qualificação do host Debian Trixie (29/11/2026)
 
 - M1-B `PASS` (D-041). Host doméstico real qualificado: Debian 13 (trixie); Python 3.12 isolado via `uv` sem substituir o Python do sistema; NTP e saída HTTPS; usuário de serviço sem privilégio; persistência após reboot real; nenhum serviço/timer, credencial ou porta pública; administração só LAN (teste externo negativo para 22/9090). UPnP ligado e `ufw` inativo ficam como hardening de M6.

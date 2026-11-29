@@ -252,7 +252,7 @@ def _assert_import_allowed(name: str, module_of_file: str, path: Path) -> None:
     assert not _is_network_import(name), f"{path}: import de rede proibido {name}"
 
 
-EXPECTED_CONFIG_SHA256 = "5430f460b4701044a3b7dbd5b24cc2f4859143e6f093e8fdb23e16cc83d2a4d1"
+EXPECTED_CONFIG_SHA256 = "a0fb1b2a3c7684ac6a2a14a19960c4422375ee191c18fcf8c1b2e8181bb21e99"
 
 
 def test_code_does_not_open_network_outside_broker() -> None:

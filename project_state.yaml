@@ -13,8 +13,8 @@ package_version: "0.1.0"
 state_updated: "2026-11-29"
 
 order: [M0, M1-A, M1-B, M2a, M2b, M2c, M3, M4, M5, M6, M7, I1, I2, I3]
-last_completed: M1-B
-next: M2a
+last_completed: M2a
+next: M2b
 
 milestones:
   M0:
@@ -53,13 +53,21 @@ milestones:
 
   M2a:
     title: "Alpaca Paper read-only"
-    status: NOT_STARTED
-    accepted: null
-    evidence: [docs/IMPLEMENTATION_PLAN.md, docs/ORACLE_FREE_RUNBOOK.md]
-    files: []
-    test_markers: []
-    test_gap_reason: "Exige credenciais paper no host e chamadas reais; testes unitários continuam offline."
-    blocked_by: [B-004]
+    status: PASS
+    accepted: "2026-11-29"
+    evidence:
+      - docs/IMPLEMENTATION_PLAN.md
+      - docs/ORACLE_FREE_RUNBOOK.md
+      - reports/M2a_EVIDENCE.md
+      - docs/decisions.md
+    files:
+      - src/swingtrade/broker/client.py
+      - src/swingtrade/broker/credentials.py
+      - src/swingtrade/broker/report.py
+      - src/swingtrade/cli.py
+    test_markers: [m2a]
+    test_gap_reason: "O smoke test read-only real (conta/relógio/feed) é manual no host; a suíte offline cobre guardrails, credenciais e sanitização."
+    blocked_by: []
     requires_approval: true
 
   M2b:
@@ -70,7 +78,7 @@ milestones:
     files: [src/swingtrade/core/execution.py]
     test_markers: []
     test_gap_reason: "Envio real de ordem não é testável offline; aprovação e ordem exata são humanas."
-    blocked_by: [B-005, B-012]
+    blocked_by: [B-005]
     requires_approval: true
 
   M2c:
@@ -177,14 +185,13 @@ blockers:
   B-001: {label: "quotes/trades históricos e fill", blocks: [M2c, M4]}
   B-002: {label: "constituintes/GICS PIT", blocks: [M2c, M4]}
   B-003: {label: "earnings PIT", blocks: [M2c, M4]}
-  B-004: {label: "API/feed/cotas/licenças", blocks: [M2a, M2c]}
+  B-004: {label: "API/feed/cotas/licenças", blocks: [M2c]}
   B-005: {label: "fractional limit/day", blocks: [M2b]}
   B-006: {label: "hipótese OU", blocks: [M3]}
   B-007: {label: "ADF vs Statsmodels", blocks: [M3]}
   B-008: {label: "DTB3/vintage", blocks: [M4]}
   B-009: {label: "lockbox independente", blocks: [M4]}
   B-010: {label: "schema UI sem fonte persistida", blocks: [I1, I2, I3]}
-  B-012: {label: "saldo paper", blocks: [M2b]}
   B-013: {label: "volume de liquidez gratuito", blocks: [M2c]}
   B-014: {label: "quota ledger/preflight", blocks: [M2c]}
   B-015: {label: "backup/restore verificável", blocks: [M6, M7]}
@@ -198,6 +205,7 @@ criteria:
   - {milestone: M0, ids: "M0-14", status: DEFERRED, evidence: docs/decisions.md}
   - {milestone: M1-A, ids: "M1A-01..M1A-26", status: PASS, evidence: reports/M1_EVIDENCE.md}
   - {milestone: M1-B, ids: "M1B-01..M1B-11", status: PASS, evidence: reports/M1_B_EVIDENCE.md}
+  - {milestone: M2a, ids: "M2A-01..M2A-07", status: PASS, evidence: reports/M2a_EVIDENCE.md}
 
 out_of_scope:
   - "Caminho live, adaptador ou endpoint de ordem real."

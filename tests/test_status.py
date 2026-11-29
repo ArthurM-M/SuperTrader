@@ -53,10 +53,10 @@ def _problems(path: Path) -> list[str]:
 def test_project_state_is_coherent() -> None:
     state = load_verified_state(STATE_PATH)
     assert state.package_version == __version__
-    assert state.last_completed == "M1-B"
-    assert state.next == "M2a"
-    assert state.milestones["M1-B"].status == "PASS"
-    assert state.milestones["M1-B"].blocked_by == []
+    assert state.last_completed == "M2a"
+    assert state.next == "M2b"
+    assert state.milestones["M2a"].status == "PASS"
+    assert state.milestones["M2a"].blocked_by == []
 
 
 def test_delegation_block_is_present() -> None:
@@ -75,10 +75,10 @@ def test_status_reports_current_milestone(capsys: pytest.CaptureFixture[str]) ->
     assert main(["status"]) == 0
     payload = _json(capsys.readouterr().out)
     assert payload["status"] == "OK"
-    assert payload["milestones"]["last_completed"] == "M1-B"
-    assert payload["milestones"]["next"] == "M2a"
+    assert payload["milestones"]["last_completed"] == "M2a"
+    assert payload["milestones"]["next"] == "M2b"
     assert payload["milestones"]["next_status"] == "NOT_STARTED"
-    assert [item["id"] for item in payload["active_blockers"]] == ["B-004"]
+    assert [item["id"] for item in payload["active_blockers"]] == ["B-005"]
     assert payload["pending_approvals"] == ["D-017", "D-021", "D-026"]
     assert payload["delegation"]["d039_status"] == "APPROVED"
     assert payload["out_of_scope"]
@@ -99,7 +99,7 @@ def test_status_human_mode(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["status", "--format", "human"]) == 0
     out = capsys.readouterr().out
     assert "milestones:" in out
-    assert "next: M2a" in out
+    assert "next: M2b" in out
 
 
 def test_status_never_prints_credentials(
@@ -139,7 +139,7 @@ def test_doctor_aggregates_diagnostics(
     assert payload["calendar"]["sessions"] > 1000
     assert payload["lock"]["present"] in (True, False)
     assert payload["commands"]["blocked"]
-    assert payload["next_milestone"]["id"] == "M2a"
+    assert payload["next_milestone"]["id"] == "M2b"
     assert payload["next_milestone"]["requires_approval"] is True
 
 
@@ -147,14 +147,14 @@ def test_verify_milestone_ok(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["verify-milestone"]) == 0
     payload = _json(capsys.readouterr().out)
     assert payload["status"] == "OK"
-    assert payload["last_completed"] == "M1-B"
+    assert payload["last_completed"] == "M2a"
 
 
 def test_next_milestone_payload(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["next-milestone"]) == 0
     payload = _json(capsys.readouterr().out)
-    assert payload["next"]["id"] == "M2a"
-    assert payload["next"]["blocked_by"] == ["B-004"]
+    assert payload["next"]["id"] == "M2b"
+    assert payload["next"]["blocked_by"] == ["B-005"]
     assert payload["next"]["test_gap_reason"]
     assert payload["next"]["command"] == 'pytest -m "safety or meta"'
 
@@ -176,7 +176,7 @@ def _no_gap_reason(mapping: dict[str, Any]) -> None:
 
 
 def _last_not_pass(mapping: dict[str, Any]) -> None:
-    mapping["milestones"]["M1-B"]["status"] = "PARTIAL"
+    mapping["milestones"]["M2a"]["status"] = "PARTIAL"
 
 
 def _bad_order(mapping: dict[str, Any]) -> None:

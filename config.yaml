@@ -121,7 +121,7 @@ meta_model:
   histogram_mode: "col_wise"
 
 risk:
-  initial_cash_usd: 900.0
+  initial_cash_usd: 100000
   quarterly_contribution_usd: 0.0
   use_settled_cash_only: true
   vol_target_annual: 0.12

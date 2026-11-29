@@ -60,7 +60,7 @@ Monólito modular; SQLite para estado operacional, eventos, campanhas e trials; 
 - **B-001 Quotes/trades históricos e fill — BLOCKING para PASS:** cobertura grátis incluindo deslistados não comprovada.
 - **B-002 Constituintes/GICS PIT — BLOCKING para FORMAL:** fonte/hash/licença/anúncios aguardam auditoria.
 - **B-003 Earnings PIT — BLOCKING para FORMAL:** histórico retrospectivo só EXPLORATORY.
-- **B-004 API/feed/cotas/licenças — BLOCKING para integração:** conferir conta/plano/endpoints atuais e limites IEX.
+- **B-004 API/feed/cotas/licenças — BLOCKING para integração:** conferir conta/plano/endpoints atuais e limites IEX. A parcela do M2a (conta Paper, endpoint paper e feed IEX) foi confirmada por D-043; cotas, licenças e limites de IEX permanecem no M2c.
 - **B-005 Fractional `limit/day` — BLOCKING para M2b:** testar em paper; sem fallback market silencioso.
 - **B-006 Hipótese OU — BLOCKING para conclusão científica:** placebos contra random walks/resíduos independentes e processos OU conhecidos.
 - **B-007 ADF — BLOCKING para aceite M3:** equivalência Statsmodels ainda não executada no software.
@@ -68,7 +68,7 @@ Monólito modular; SQLite para estado operacional, eventos, campanhas e trials; 
 - **B-009 Lockbox — BLOCKING para independência:** auditoria de contaminação antes de consulta; se usado previamente, não é holdout independente.
 - **B-010 Schema UI — BLOCKING para tela sem fonte persistida:** mapear campo→origem→timestamp antes da implementação.
 - **B-011 OCI Free capacity — SUPERSEDED por D-040:** o preflight OCI foi encerrado sem provisionamento; relatórios M1 anteriores preservam esse estado histórico.
-- **B-012 Saldo paper — BLOCKING para M2b:** confirmar saldo e alinhar ao `risk.initial_cash_usd`.
+- **B-012 Saldo paper — RESOLVED (D-042, 2026-11-29):** saldo observado da conta Paper (US$ 100.000, `cash`/`portfolio_value`) alinhado ao `risk.initial_cash_usd` alterado para 100000.0; não bloqueia mais o M2b.
 - **B-014 Quota ledger/preflight — BLOCKING para backfill em lote:** implementar contabilidade persistente e testar bloqueios por limite/margem antes de autorizar uso de Tiingo.
 - **B-015 Backup/restore verificável — BLOCKING para M7:** provar backup externo, hash, restauração isolada e reconciliação após recuperação.
 - **B-013 Volume de liquidez gratuito — BLOCKING até M2c:** Tiingo EOD Composite é candidato de US$0 para uso `EXPLORATORY`, sujeito à comprovação do campo/cobertura/limites/licença; não é automaticamente SIP. Se falhar, manter `shadow`; nunca usar IEX como substituto.
@@ -251,3 +251,29 @@ Antes de M7, M6 deve demonstrar backup consistente fora do host em destino já d
 ### D-041 — Aceite do M1-B (host doméstico Debian Trixie) — APPROVED (2026-11-29)
 
 M1-B qualificado no host doméstico real e aceito pelo proprietário: Debian 13 (trixie); recursos e disco suficientes; Python 3.12 isolado via `uv` sem substituir o Python do sistema; relógio NTP sincronizado e saída HTTPS funcional; usuário de serviço sem privilégio de execução; persistência comprovada após reboot real; nenhum serviço/timer, credencial ou porta pública; administração restrita à LAN (teste externo negativo para 22/9090). O destino de backup externo foi identificado como um computador separado do host, já disponível e sem gasto recorrente, com smoke test de cópia/hash sem dados sensíveis. Evidência em [`../reports/M1_B_EVIDENCE.md`](../reports/M1_B_EVIDENCE.md). `B-017` fica `RESOLVED`. Não há caminho `live`, campanha ou ordem habilitados; backup operacional, restore/RPO/RTO e hardening (firewall/UPnP) permanecem no M6.
+
+## M2a — aceite do read-only Alpaca Paper (2026-11-29)
+
+### D-042 — Capital de referência paper alinhado a US$ 100.000 — APPROVED (2026-11-29)
+
+O proprietário alterou `risk.initial_cash_usd` de `900.0` para `100000.0` no `config.yaml`,
+alinhando o capital de referência ao saldo observado na conta Alpaca Paper (`cash` e
+`portfolio_value` = US$ 100.000 no relatório read-only do M2a). Esta decisão substitui o
+capital de referência de US$ 900 aprovado no M0. É uma mudança de escala/orçamento de
+referência, não de fórmula, threshold, custo, fill, universo, benchmark ou gate. O
+`config.yaml` passa a ter SHA-256 `a0fb1b2a…` e `EXPECTED_CONFIG_SHA256` em
+`tests/test_security_invariants.py` foi atualizado. `B-012` (saldo paper) fica `RESOLVED`.
+Independentemente do `buying_power` 4x da conta Paper, a estratégia não usa margem:
+`max_gross_exposure=1.00` e `use_settled_cash_only=true` continuam válidos.
+
+### D-043 — Aceite do M2a (Alpaca Paper read-only) — APPROVED (2026-11-29)
+
+M2a aceito com base no commit `24c254a` e no smoke test read-only executado no host
+(evidência em [`../reports/M2a_EVIDENCE.md`](../reports/M2a_EVIDENCE.md)): conta paper
+`ACTIVE`, endpoint/host `https://paper-api.alpaca.markets`, feed `IEX` (não SIP),
+`clock_age_seconds≈0,4`, zero posições e zero ordens abertas, credenciais apenas
+`present/absent`, nenhum `id`/`account_number` e nenhum segredo na saída, e nenhum caminho
+de mutação de ordem (`order_mutation=false`). Suíte offline: 367 passed; `ruff`/`mypy`
+limpos. A parcela do `B-004` referente ao M2a (conta/plano/endpoint/feed) fica resolvida;
+auditoria de cotas/licenças/limites de IEX permanece no M2c. `B-012` resolvido por D-042.
+`M2b` permanece bloqueado por `B-005`.

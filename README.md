@@ -2,7 +2,7 @@
 
 **Objetivo:** operar campanhas agendadas de paper trading via Alpaca, colher evidências operacionais e pesquisar uma estratégia quantitativa sem assumir rentabilidade. Runtime planejado em servidor doméstico com Debian Trixie; não há gasto recorrente de nuvem ou serviços previsto. O proprietário considera desprezíveis os custos domésticos incrementais de energia e internet, que não são quantificados no orçamento do projeto. A V9 não possui caminho `live`.
 
-> **Status:** pacote de especificações, configuração e runbooks. M0 (guardrails/config/ledger), M1-A (PIT, Parquet, calendário, scheduler) e M1-B (qualificação do host doméstico Debian Trixie) implementados e aceitos; próximo milestone: M2a (Alpaca Paper read-only). **Estado consultável:** `swingtrade status` (JSON determinístico) ou [`project_state.yaml`](project_state.yaml). Trabalhe um milestone por vez, com `docs/VIBECODING_GUIDE.md`.
+> **Status:** pacote de especificações, configuração e runbooks. M0 (guardrails/config/ledger), M1-A (PIT, Parquet, calendário, scheduler) e M1-B (qualificação do host doméstico Debian Trixie) e M2a (Alpaca Paper read-only) implementados e aceitos; próximo milestone: M2b (uma ordem paper controlada e cancelamento). **Estado consultável:** `swingtrade status` (JSON determinístico) ou [`project_state.yaml`](project_state.yaml). Trabalhe um milestone por vez, com `docs/VIBECODING_GUIDE.md`.
 
 ## Comece aqui
 
