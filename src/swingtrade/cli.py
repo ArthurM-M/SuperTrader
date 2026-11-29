@@ -11,6 +11,9 @@ from datetime import date
 from pathlib import Path
 
 from swingtrade import __version__
+from swingtrade.broker.client import build_paper_client
+from swingtrade.broker.errors import BrokerError
+from swingtrade.broker.report import build_readonly_report
 from swingtrade.config import load_config
 from swingtrade.config.errors import ConfigError
 from swingtrade.core.lock import InstanceLock, InstanceLockError
@@ -45,11 +48,13 @@ from swingtrade.storage.parquet import ParquetError, partition_dir, verify_parti
 from swingtrade.storage.sqlite import SchemaError, init_db
 
 # Comandos read-only expostos. `test_cli` garante que o parser e esta lista
-# permanecem idênticos; nenhum comando envia ordem, inicia campanha ou abre rede.
+# permanecem idênticos; nenhum comando envia ordem ou inicia campanha. Apenas
+# `paper-account` (M2a) abre rede, e somente para leitura da conta paper.
 COMMAND_NAMES: tuple[str, ...] = (
     "validate-config",
     "init-db",
     "check-lock",
+    "paper-account",
     "export-csv",
     "calendar-check",
     "schedule-plan",
@@ -87,6 +92,11 @@ def build_parser() -> argparse.ArgumentParser:
 
     check = subparsers.add_parser("check-lock", help="testa o lock de instância")
     check.add_argument("--path", default="data/engine.lock")
+
+    paper_account = subparsers.add_parser(
+        "paper-account", help="leitura read-only da conta Alpaca Paper (M2a)"
+    )
+    paper_account.add_argument("--config", default="config.yaml")
 
     export = subparsers.add_parser("export-csv", help="exporta o ledger para CSV")
     export.add_argument("--db", required=True)
@@ -188,6 +198,14 @@ def _cmd_check_lock(args: argparse.Namespace) -> int:
     finally:
         lock.release()
     _print({"status": "OK", "lock": str(args.path)})
+    return 0
+
+
+def _cmd_paper_account(args: argparse.Namespace) -> int:
+    loaded = load_config(Path(args.config))
+    client = build_paper_client(loaded.config)
+    report = build_readonly_report(client, loaded.config)
+    _print(report)
     return 0
 
 
@@ -345,6 +363,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "validate-config": _cmd_validate,
         "init-db": _cmd_init_db,
         "check-lock": _cmd_check_lock,
+        "paper-account": _cmd_paper_account,
         "export-csv": _cmd_export_csv,
         "calendar-check": _cmd_calendar_check,
         "schedule-plan": _cmd_schedule_plan,
@@ -359,6 +378,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         return handlers[args.command](args)
     except (
+        BrokerError,
         ConfigError,
         LedgerError,
         SchemaError,

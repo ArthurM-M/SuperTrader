@@ -203,15 +203,18 @@ def test_config_endpoint_is_fixed_paper(config_path: Path) -> None:
     assert config.broker.trading_host_allowlist == [PAPER_HOST]
 
 
-FORBIDDEN_IMPORTS = {
+# Bibliotecas de rede estritamente proibidas em qualquer módulo do pacote.
+NETWORK_IMPORTS = {
     "http.client",
     "urllib.request",
     "requests",
     "aiohttp",
     "httpx",
-    "alpaca",
-    "alpaca_py",
 }
+
+# O SDK oficial só é permitido dentro de `swingtrade.broker` (M2a read-only).
+ALPACA_IMPORTS = {"alpaca", "alpaca_py"}
+BROKER_MODULE_PREFIX = "swingtrade.broker"
 
 FORBIDDEN_ATTRIBUTES = {
     ("socket", "socket"),
@@ -220,22 +223,48 @@ FORBIDDEN_ATTRIBUTES = {
 }
 
 
-def _forbidden(module: str) -> bool:
-    return any(module == item or module.startswith(f"{item}.") for item in FORBIDDEN_IMPORTS)
+def _is_network_import(module: str) -> bool:
+    return any(module == item or module.startswith(f"{item}.") for item in NETWORK_IMPORTS)
+
+
+def _is_alpaca_import(module: str) -> bool:
+    return any(module == item or module.startswith(f"{item}.") for item in ALPACA_IMPORTS)
+
+
+def _module_for(path: Path) -> str:
+    relative = path.relative_to(PROJECT_ROOT / "src")
+    parts = list(relative.with_suffix("").parts)
+    if parts[-1] == "__init__":
+        parts = parts[:-1]
+    return ".".join(parts)
+
+
+def _broker_may_use_alpaca(module: str) -> bool:
+    return module == BROKER_MODULE_PREFIX or module.startswith(f"{BROKER_MODULE_PREFIX}.")
+
+
+def _assert_import_allowed(name: str, module_of_file: str, path: Path) -> None:
+    if _is_alpaca_import(name):
+        assert _broker_may_use_alpaca(module_of_file), (
+            f"{path}: import {name} fora de swingtrade.broker"
+        )
+        return
+    assert not _is_network_import(name), f"{path}: import de rede proibido {name}"
 
 
 EXPECTED_CONFIG_SHA256 = "5430f460b4701044a3b7dbd5b24cc2f4859143e6f093e8fdb23e16cc83d2a4d1"
 
 
-def test_m1_code_does_not_open_network_or_manage_services() -> None:
+def test_code_does_not_open_network_outside_broker() -> None:
     for path in (PROJECT_ROOT / "src").rglob("*.py"):
+        module_of_file = _module_for(path)
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:
-                    assert not _forbidden(alias.name), f"{path}: import {alias.name}"
+                    _assert_import_allowed(alias.name, module_of_file, path)
             elif isinstance(node, ast.ImportFrom) and node.module:
-                assert not _forbidden(node.module), f"{path}: from {node.module}"
+                _assert_import_allowed(node.module, module_of_file, path)
             elif isinstance(node, ast.Call):
                 func = node.func
                 if isinstance(func, ast.Attribute) and func.attr == "replace":

@@ -92,6 +92,20 @@ FAMILIES: tuple[ErrorFamily, ...] = (
         ),
     ),
     ErrorFamily(
+        name="broker",
+        modules=("swingtrade.broker",),
+        meaning="adaptador Alpaca Paper read-only falhou (credenciais, endpoint ou rede)",
+        action="conferir credenciais/endpoint/host; não contornar os guardrails paper",
+        kind=ErrorKind.TECHNICAL,
+        rerun_after_fix=True,
+        requires_decision_change=False,
+        codes=(
+            "ALPACA_CREDENTIALS_MISSING",
+            "ALPACA_ENDPOINT_NOT_PAPER",
+            "ALPACA_REQUEST_FAILED",
+        ),
+    ),
+    ErrorFamily(
         name="periods",
         modules=("swingtrade.data.periods",),
         meaning="trava de períodos/lockbox recusou leitura ou avaliação",
@@ -363,6 +377,11 @@ _OVERRIDES: dict[str, _Override] = {
     "ERROR_CODE_UNKNOWN": _Override(
         action="adicionar o código ao catálogo antes de usá-lo em teste/relatório"
     ),
+    "ALPACA_CREDENTIALS_MISSING": _Override(
+        kind=ErrorKind.HUMAN_BLOCK,
+        action="inserir ALPACA_PAPER_KEY_ID/SECRET_KEY no arquivo protegido do host",
+    ),
+    "ALPACA_ENDPOINT_NOT_PAPER": _Override(kind=ErrorKind.GUARDRAIL, rerun_after_fix=False),
 }
 
 

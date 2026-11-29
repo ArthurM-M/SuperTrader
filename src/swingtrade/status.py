@@ -12,7 +12,6 @@ estado está incompleto, ambíguo ou aponta para referência inexistente.
 
 from __future__ import annotations
 
-import os
 import re
 import sqlite3
 from collections.abc import Sequence
@@ -23,6 +22,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from swingtrade import __version__
+from swingtrade.broker.credentials import credential_presence
 from swingtrade.config.errors import ConfigError
 from swingtrade.config.loader import LoadedConfig, load_config
 from swingtrade.data.calendar import (
@@ -82,6 +82,7 @@ ALWAYS_MARKERS: tuple[str, ...] = ("safety", "meta")
 # Categorização única dos testes. `tests/conftest.py` e `verification-plan` leem
 # esta tabela; adicionar um módulo de teste sem entrada aqui falha em `test_status`.
 MARKERS_BY_MODULE: dict[str, tuple[str, ...]] = {
+    "test_broker_client": ("security", "m2a"),
     "test_calendar": ("calendar", "m1"),
     "test_cli": ("config", "m0"),
     "test_cli_m1": ("m1",),
@@ -119,6 +120,7 @@ MARKERS_BY_MODULE: dict[str, tuple[str, ...]] = {
 # desabilitadas, look-ahead, hashes, migração de schema e idempotência.
 SAFETY_MODULES: frozenset[str] = frozenset(
     {
+        "test_broker_client",
         "test_config_policy",
         "test_config_security",
         "test_config_validation",
@@ -469,14 +471,6 @@ def config_diagnostics(config_path: Path) -> tuple[LoadedConfig | None, dict[str
         "mode": loaded.config.app.mode,
         "campaign_enabled": loaded.config.paper.campaign_enabled,
         "strategy_orders_enabled": loaded.config.paper.strategy_orders_enabled,
-    }
-
-
-def credential_presence(prefix: str) -> dict[str, str]:
-    """Presença de credenciais por nome de variável; nunca devolve o valor."""
-    return {
-        f"{prefix}KEY_ID": "present" if os.environ.get(f"{prefix}KEY_ID") else "absent",
-        f"{prefix}SECRET_KEY": ("present" if os.environ.get(f"{prefix}SECRET_KEY") else "absent"),
     }
 
 
