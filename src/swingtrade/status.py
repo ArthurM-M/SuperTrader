@@ -82,7 +82,7 @@ ALWAYS_MARKERS: tuple[str, ...] = ("safety", "meta")
 # Categorização única dos testes. `tests/conftest.py` e `verification-plan` leem
 # esta tabela; adicionar um módulo de teste sem entrada aqui falha em `test_status`.
 MARKERS_BY_MODULE: dict[str, tuple[str, ...]] = {
-    "test_broker_client": ("security", "m2a"),
+    "test_broker_client": ("security", "m2a", "m2b"),
     "test_calendar": ("calendar", "m1"),
     "test_cli": ("config", "m0", "m2b"),
     "test_cli_m1": ("m1",),

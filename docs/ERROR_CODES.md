@@ -22,7 +22,7 @@ swingtrade error-codes --code LOOKAHEAD_VIOLATION   # um código
 |---|---|---|---|---|
 | `config` | `config.yaml` inválido/inseguro | corrigir arquivo e revalidar | sim | não |
 | `security` | guardrail paper ou lock violado | não contornar; corrigir controles | não | não |
-| `broker` | adaptador Alpaca Paper falhou ou ordem controlada ficou ambígua | conferir credenciais/endpoint/estado; não contornar | sim | credenciais/ordem: humano |
+| `broker` | adaptador Alpaca Paper falhou, cotação IEX inválida/antiga ou ordem controlada ambígua | conferir credenciais/endpoint/cotação/estado; não contornar | sim | credenciais/ordem: humano |
 | `periods` | janela/lockbox recusou acesso | respeitar `run_type`/freeze | não | lockbox: sim |
 | `pit` | PIT, identidade ou ação corporativa inconsistente | corrigir dado/versão; nunca dado futuro | não | look-ahead: sim |
 | `calendar` | artefato NYSE ausente/adulterado | regenerar/verificar artefato | sim | vintage: humano |

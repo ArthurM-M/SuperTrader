@@ -42,9 +42,7 @@ def test_real_source_has_no_security_violations() -> None:
 
 
 def test_order_capable_module_is_limited_to_m2b() -> None:
-    assert ORDER_CAPABLE_MODULES == frozenset(
-        {"swingtrade.broker.controlled_order"}
-    )
+    assert ORDER_CAPABLE_MODULES == frozenset({"swingtrade.broker.controlled_order"})
 
 
 def test_guard_allows_complete_controls() -> None:

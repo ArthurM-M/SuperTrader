@@ -9,10 +9,13 @@ from __future__ import annotations
 import re
 import sqlite3
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
 from alpaca.common.exceptions import APIError
+from alpaca.data.enums import DataFeed
+from alpaca.data.requests import StockLatestQuoteRequest
 from alpaca.trading.enums import OrderSide, OrderType, TimeInForce
 from alpaca.trading.requests import LimitOrderRequest
 
@@ -22,6 +25,7 @@ from swingtrade.core.execution import (
     ExecutionControls,
     require_paper_execution,
 )
+from swingtrade.core.time import utc_now
 from swingtrade.storage.ledger import append_event, new_event
 
 
@@ -51,8 +55,6 @@ def _decimal(value: Decimal) -> bool:
 
 def validate_controlled_order(
     plan: ControlledOrderPlan,
-    *,
-    reference_price: Decimal,
 ) -> None:
     if not re.fullmatch(r"[A-Z][A-Z0-9.-]{0,9}", plan.symbol):
         raise ControlledOrderError(
@@ -79,16 +81,111 @@ def validate_controlled_order(
             "CONTROLLED_ORDER_INVALID",
             "client_order_id inválido",
         )
-    if not _decimal(reference_price):
+
+
+def _quote_field(quote: Any, name: str) -> Any:
+    if isinstance(quote, dict):
+        return quote.get(name)
+    return getattr(quote, name, None)
+
+
+def validate_quote_for_order(
+    plan: ControlledOrderPlan,
+    quote: Any,
+    *,
+    max_age_seconds: int,
+    checked_at: datetime | None = None,
+) -> dict[str, str]:
+    if quote is None:
         raise ControlledOrderError(
-            "CONTROLLED_ORDER_LIMIT_NOT_SAFE",
-            "preço de referência inválido",
+            "CONTROLLED_ORDER_QUOTE_MISSING",
+            "cotação IEX atual ausente",
         )
-    if plan.limit_price >= reference_price:
+    timestamp = _quote_field(quote, "timestamp")
+    symbol = _quote_field(quote, "symbol")
+    bid = _quote_field(quote, "bid_price")
+    ask = _quote_field(quote, "ask_price")
+    if (
+        not isinstance(timestamp, datetime)
+        or timestamp.utcoffset() is None
+        or not isinstance(symbol, str)
+        or symbol.upper() != plan.symbol
+        or bid is None
+        or ask is None
+    ):
         raise ControlledOrderError(
-            "CONTROLLED_ORDER_LIMIT_NOT_SAFE",
-            "limite não pode ser marketable em relação ao preço de referência",
+            "CONTROLLED_ORDER_QUOTE_INVALID",
+            "cotação IEX sem timestamp ou bid/ask válido",
         )
+    try:
+        bid_price = Decimal(str(bid))
+        ask_price = Decimal(str(ask))
+    except InvalidOperation:
+        raise ControlledOrderError(
+            "CONTROLLED_ORDER_QUOTE_INVALID",
+            "preços bid/ask da cotação são inválidos",
+        ) from None
+    if not _decimal(bid_price) or not _decimal(ask_price) or bid_price > ask_price:
+        raise ControlledOrderError(
+            "CONTROLLED_ORDER_QUOTE_INVALID",
+            "preços bid/ask da cotação são inválidos ou cruzados",
+        )
+
+    now = checked_at or utc_now()
+    if now.utcoffset() is None:
+        raise ControlledOrderError(
+            "CONTROLLED_ORDER_QUOTE_INVALID",
+            "horário local de validação deve incluir timezone",
+        )
+    age_seconds = (now.astimezone(UTC) - timestamp.astimezone(UTC)).total_seconds()
+    if age_seconds < 0 or age_seconds > max_age_seconds:
+        raise ControlledOrderError(
+            "CONTROLLED_ORDER_QUOTE_STALE",
+            "cotação ausente do intervalo de frescor permitido",
+        )
+    if plan.limit_price >= ask_price:
+        raise ControlledOrderError(
+            "CONTROLLED_ORDER_LIMIT_MARKETABLE",
+            "limite de compra deve ficar abaixo do ask IEX mais recente",
+        )
+    return {
+        "quote_feed": "IEX",
+        "quote_timestamp": timestamp.astimezone(UTC).isoformat(),
+        "quote_bid": str(bid_price),
+        "quote_ask": str(ask_price),
+        "quote_age_seconds": f"{age_seconds:.6f}",
+    }
+
+
+def _latest_quote(data_client: Any, config: Config, plan: ControlledOrderPlan) -> Any:
+    if config.data.paper_runtime_feed.upper() != "IEX":
+        raise ControlledOrderError(
+            "CONTROLLED_ORDER_QUOTE_INVALID",
+            "M2b exige o feed Paper IEX aprovado",
+        )
+    request = StockLatestQuoteRequest(
+        symbol_or_symbols=plan.symbol,
+        feed=DataFeed.IEX,
+    )
+    try:
+        quotes = data_client.get_stock_latest_quote(request)
+    except (APIError, TimeoutError, OSError):
+        raise ControlledOrderError(
+            "CONTROLLED_ORDER_QUOTE_UNAVAILABLE",
+            "falha ao consultar cotação Paper IEX",
+        ) from None
+    if not isinstance(quotes, dict):
+        raise ControlledOrderError(
+            "CONTROLLED_ORDER_QUOTE_MISSING",
+            "resposta da cotação Paper IEX sem o símbolo solicitado",
+        )
+    quote = quotes.get(plan.symbol)
+    if quote is None:
+        raise ControlledOrderError(
+            "CONTROLLED_ORDER_QUOTE_MISSING",
+            "resposta da cotação Paper IEX sem o símbolo solicitado",
+        )
+    return quote
 
 
 def persist_controlled_order_event(
@@ -105,6 +202,7 @@ def persist_controlled_order_event(
         "side": plan.side,
         "qty": str(plan.qty),
         "limit_price": str(plan.limit_price),
+        "notional_limit_usd": str(plan.qty * plan.limit_price),
         "time_in_force": "day",
         "approval_ref": plan.approval_ref,
         "state": state,
@@ -173,19 +271,25 @@ def reconcile_controlled_order(
 
 def submit_controlled_order(
     client: Any,
+    data_client: Any,
     config: Config,
     conn: sqlite3.Connection,
     plan: ControlledOrderPlan,
     controls: ExecutionControls,
     *,
-    reference_price: Decimal,
+    market_open: bool,
 ) -> dict[str, str]:
-    validate_controlled_order(plan, reference_price=reference_price)
+    validate_controlled_order(plan)
     require_paper_execution(
         controls,
         "controlled_test",
         controlled_test_authorized=True,
     )
+    if market_open is not True:
+        raise ControlledOrderError(
+            "CONTROLLED_ORDER_MARKET_CLOSED",
+            "ordem controlada exige sessão regular aberta",
+        )
 
     persist_controlled_order_event(conn, plan, "CREATED")
     existing = _find_order_by_client_id(client, plan)
@@ -199,6 +303,28 @@ def submit_controlled_order(
         )
         return {"status": status, "client_order_id": plan.client_order_id}
 
+    try:
+        quote = _latest_quote(data_client, config, plan)
+        quote_details = validate_quote_for_order(
+            plan,
+            quote,
+            max_age_seconds=config.data.max_quote_age_seconds,
+        )
+    except ControlledOrderError as exc:
+        persist_controlled_order_event(
+            conn,
+            plan,
+            "QUOTE_REJECTED",
+            severity="ERROR",
+            detail={"error_code": exc.code},
+        )
+        raise
+    persist_controlled_order_event(
+        conn,
+        plan,
+        "QUOTE_VALIDATED",
+        detail={"regular_market_open": True, **quote_details},
+    )
     persist_controlled_order_event(conn, plan, "SUBMITTING")
     request = LimitOrderRequest(
         symbol=plan.symbol,
@@ -209,6 +335,23 @@ def submit_controlled_order(
         limit_price=float(plan.limit_price),
         client_order_id=plan.client_order_id,
     )
+    try:
+        quote_details = validate_quote_for_order(
+            plan,
+            quote,
+            max_age_seconds=config.data.max_quote_age_seconds,
+            checked_at=utc_now(),
+        )
+    except ControlledOrderError as exc:
+        persist_controlled_order_event(
+            conn,
+            plan,
+            "QUOTE_REJECTED",
+            severity="ERROR",
+            detail={"error_code": exc.code},
+        )
+        raise
+
     try:
         order = client.submit_order(request)
     except (TimeoutError, OSError):
@@ -243,9 +386,13 @@ def submit_controlled_order(
         conn,
         plan,
         status.upper(),
-        detail={"broker_status": status},
+        detail={"broker_status": status, **quote_details},
     )
-    return {"status": status, "client_order_id": plan.client_order_id}
+    return {
+        "status": status,
+        "client_order_id": plan.client_order_id,
+        **quote_details,
+    }
 
 
 def cancel_controlled_order(

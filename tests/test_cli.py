@@ -88,8 +88,6 @@ def test_paper_order_test_dry_run_never_executes(
                 "0.1",
                 "--limit-price",
                 "209",
-                "--reference-price",
-                "210",
                 "--approval-ref",
                 "M2B-ORDER-001",
                 "--client-order-id",
@@ -101,6 +99,9 @@ def test_paper_order_test_dry_run_never_executes(
     payload = _json(capsys.readouterr().out)
     assert payload["status"] == "PLAN_ONLY"
     assert payload["executed"] is False
+    assert payload["quote_preflight"]["feed"] == "IEX"
+    assert payload["quote_preflight"]["max_age_seconds"] == 5
+    assert payload["quote_preflight"]["regular_market_must_be_open"] is True
 
 
 def test_unknown_command_exits() -> None:

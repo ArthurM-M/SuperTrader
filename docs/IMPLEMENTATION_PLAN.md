@@ -65,7 +65,7 @@ G1 pleno permanece impossível sem os requisitos `FORMAL` e `QUOTE_TRADE`; o loc
 
 ## M2b — Uma ordem paper controlada e cancelamento
 
-**Escopo:** teste isolado da aceitação de uma ordem fracionária `limit/day` não marketable e seu cancelamento confirmado. Não executar a estratégia nem iniciar loop. A ordem usa símbolo líquido, quantidade/notional pequeno em paper e limite revisado antes do POST.
+**Escopo:** teste isolado da aceitação de uma ordem fracionária `limit/day` e seu cancelamento confirmado. Não executar a estratégia nem iniciar loop. Exigir sessão regular aberta. Imediatamente antes do POST, consultar a cotação latest do feed Paper IEX e exigir timestamp com no máximo `data.max_quote_age_seconds`; para compra, `limit_price` deve ser estritamente menor que o `ask`. Cotação ausente, inválida, cruzada, futura ou antiga bloqueia o POST. IEX não é NBBO: a cotação é um snapshot de um feed parcial e não garante que o mercado não se mova entre consulta e aceitação pela corretora.
 
 **Aceite:** plano mostra símbolo, lado, quantidade, limite, notional, `client_order_id`, horário/validade e critério de parada; a intenção é persistida antes da chamada; retry usa mesmo ID; timeout vira `SUBMISSION_UNKNOWN`; consulta/reconciliação antes de retry; confirmação de cancelamento e evento terminal persistidos; nenhum fallback silencioso para `market`. Se a API rejeitar fractional `limit/day`, parar e abrir decisão — não alterar o modelo de execução.
 

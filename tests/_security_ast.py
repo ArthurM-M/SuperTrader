@@ -12,7 +12,7 @@ from swingtrade.core.execution import (
     PAPER_HOST,
 )
 
-_ALLOWED_HOSTS = frozenset({PAPER_HOST, "localhost", "127.0.0.1"})
+_ALLOWED_HOSTS = frozenset({PAPER_HOST, "data.alpaca.markets", "localhost", "127.0.0.1"})
 
 
 @dataclass(frozen=True, slots=True)

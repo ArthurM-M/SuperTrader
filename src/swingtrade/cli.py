@@ -12,7 +12,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from swingtrade import __version__
-from swingtrade.broker.client import build_paper_client
+from swingtrade.broker.client import build_paper_client, build_paper_data_client
 from swingtrade.broker.controlled_order import (
     ControlledOrderError,
     ControlledOrderPlan,
@@ -118,7 +118,6 @@ def build_parser() -> argparse.ArgumentParser:
     order_test.add_argument("--side", choices=("buy",), required=True)
     order_test.add_argument("--qty", required=True)
     order_test.add_argument("--limit-price", required=True)
-    order_test.add_argument("--reference-price", required=True)
     order_test.add_argument("--approval-ref", required=True)
     order_test.add_argument("--client-order-id", required=True)
     order_test.add_argument(
@@ -258,8 +257,7 @@ def _cmd_paper_order_test(args: argparse.Namespace) -> int:
         approval_ref=args.approval_ref,
         client_order_id=args.client_order_id,
     )
-    reference_price = _decimal_argument(args.reference_price, "preço de referência")
-    validate_controlled_order(plan, reference_price=reference_price)
+    validate_controlled_order(plan)
 
     payload: dict[str, object] = {
         "status": "PLAN_ONLY",
@@ -269,10 +267,17 @@ def _cmd_paper_order_test(args: argparse.Namespace) -> int:
         "side": plan.side,
         "qty": str(plan.qty),
         "limit_price": str(plan.limit_price),
-        "reference_price": str(reference_price),
+        "notional_limit_usd": str(plan.qty * plan.limit_price),
         "time_in_force": "day",
         "approval_ref": plan.approval_ref,
         "client_order_id": plan.client_order_id,
+        "quote_preflight": {
+            "feed": loaded.config.data.paper_runtime_feed,
+            "max_age_seconds": loaded.config.data.max_quote_age_seconds,
+            "required_before_submit": True,
+            "buy_limit_must_be_below_latest_ask": True,
+            "regular_market_must_be_open": True,
+        },
     }
     if not args.execute:
         _print(payload)
@@ -280,30 +285,37 @@ def _cmd_paper_order_test(args: argparse.Namespace) -> int:
 
     db_path = Path(args.db) if args.db is not None else _resolve_db(Path(args.config), None)
     conn = init_db(db_path)
-    client = build_paper_client(loaded.config)
-    preflight = build_readonly_report(client, loaded.config)
-    if int(preflight["open_orders"]["count"]) != 0:
-        conn.close()
-        raise CliError(
-            "CONTROLLED_ORDER_RECONCILIATION_REQUIRED",
-            "ordens abertas existentes impedem o teste controlado",
-        )
-    if preflight["positions"]["count"] != 0:
-        conn.close()
-        raise CliError(
-            "CONTROLLED_ORDER_RECONCILIATION_REQUIRED",
-            "posições existentes impedem o teste controlado",
-        )
-
-    controls = controls_from_config(loaded.config)
     try:
+        client = build_paper_client(loaded.config)
+        data_client = build_paper_data_client(loaded.config)
+        preflight = build_readonly_report(client, loaded.config)
+        if int(preflight["open_orders"]["count"]) != 0:
+            raise CliError(
+                "CONTROLLED_ORDER_RECONCILIATION_REQUIRED",
+                "ordens abertas existentes impedem o teste controlado",
+            )
+        if preflight["positions"]["count"] != 0:
+            raise CliError(
+                "CONTROLLED_ORDER_RECONCILIATION_REQUIRED",
+                "posições existentes impedem o teste controlado",
+            )
+        clock = preflight.get("clock")
+        market_open = isinstance(clock, dict) and clock.get("is_open") is True
+        if not market_open:
+            raise ControlledOrderError(
+                "CONTROLLED_ORDER_MARKET_CLOSED",
+                "ordem controlada exige sessão regular aberta",
+            )
+
+        controls = controls_from_config(loaded.config)
         submitted = submit_controlled_order(
             client,
+            data_client,
             loaded.config,
             conn,
             plan,
             controls,
-            reference_price=reference_price,
+            market_open=market_open,
         )
         cancelled = (
             cancel_controlled_order(

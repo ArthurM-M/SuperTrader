@@ -14,12 +14,16 @@ from __future__ import annotations
 
 from typing import Any
 
+from alpaca.common.enums import BaseURL
+from alpaca.data.historical import StockHistoricalDataClient
 from alpaca.trading.client import TradingClient
 
 from swingtrade.broker.credentials import BrokerCredentials, load_credentials
 from swingtrade.broker.errors import BrokerError
 from swingtrade.config.models import Config
 from swingtrade.core.execution import PAPER_ENDPOINT, PAPER_HOST_ALLOWLIST
+
+PAPER_DATA_ENDPOINT = "https://data.alpaca.markets"
 
 
 def require_paper_readonly(config: Config) -> None:
@@ -62,4 +66,27 @@ def build_paper_client(
     )
     client = TradingClient(creds.key_id, creds.secret_key, paper=True)
     _require_paper_base_url(client)
+    return client
+
+
+def build_paper_data_client(
+    config: Config,
+    *,
+    credentials: BrokerCredentials | None = None,
+) -> StockHistoricalDataClient:
+    """Constrói cliente de cotações no endpoint oficial fixo da Alpaca."""
+    require_paper_readonly(config)
+    creds = (
+        credentials
+        if credentials is not None
+        else load_credentials(config.broker.credentials_env_prefix)
+    )
+    client = StockHistoricalDataClient(creds.key_id, creds.secret_key)
+    base = getattr(client, "_base_url", None)
+    value = getattr(base, "value", base)
+    if value != BaseURL.DATA.value or value != PAPER_DATA_ENDPOINT:
+        raise BrokerError(
+            "ALPACA_DATA_ENDPOINT_INVALID",
+            "cliente de cotações não aponta para o endpoint Alpaca fixo",
+        )
     return client

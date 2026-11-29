@@ -11,7 +11,11 @@ from alpaca.common.rest import BaseURL
 from alpaca.trading.enums import AccountStatus, OrderSide, OrderType, TimeInForce
 
 from swingtrade.broker import client as client_module
-from swingtrade.broker.client import build_paper_client, require_paper_readonly
+from swingtrade.broker.client import (
+    build_paper_client,
+    build_paper_data_client,
+    require_paper_readonly,
+)
 from swingtrade.broker.credentials import (
     BrokerCredentials,
     credential_presence,
@@ -150,6 +154,33 @@ def test_build_paper_client_rejects_non_paper_base(config_path, monkeypatch) -> 
     with pytest.raises(BrokerError) as exc:
         build_paper_client(cfg, credentials=BrokerCredentials("k", "s"))
     assert exc.value.code == "ALPACA_ENDPOINT_NOT_PAPER"
+
+
+def test_build_paper_data_client_uses_fixed_data_endpoint(config_path, monkeypatch) -> None:
+    captured: dict[str, Any] = {}
+
+    class FakeDataClient:
+        def __init__(self, api_key, secret_key, url_override=None):
+            captured["url_override"] = url_override
+            self._base_url = BaseURL.DATA
+
+    monkeypatch.setattr(client_module, "StockHistoricalDataClient", FakeDataClient)
+    cfg = load_config(config_path).config
+    client = build_paper_data_client(cfg, credentials=BrokerCredentials("k", "s"))
+    assert captured["url_override"] is None
+    assert client._base_url is BaseURL.DATA
+
+
+def test_build_paper_data_client_rejects_custom_endpoint(config_path, monkeypatch) -> None:
+    class FakeDataClient:
+        def __init__(self, *args, **kwargs):
+            self._base_url = BaseURL.DATA_SANDBOX
+
+    monkeypatch.setattr(client_module, "StockHistoricalDataClient", FakeDataClient)
+    cfg = load_config(config_path).config
+    with pytest.raises(BrokerError) as exc:
+        build_paper_data_client(cfg, credentials=BrokerCredentials("k", "s"))
+    assert exc.value.code == "ALPACA_DATA_ENDPOINT_INVALID"
 
 
 def test_cli_paper_account_without_credentials_fails_before_network(
