@@ -10,11 +10,11 @@
 
 release: "V9"
 package_version: "0.1.0"
-state_updated: "2026-11-29"
+state_updated: "2026-11-30"
 
 order: [M0, M1-A, M1-B, M2a, M2b, M2c, M3, M4, M5, M6, M7, I1, I2, I3]
-last_completed: M2a
-next: M2b
+last_completed: M2b
+next: M2c
 
 milestones:
   M0:
@@ -72,16 +72,16 @@ milestones:
 
   M2b:
     title: "Uma ordem paper controlada e cancelamento"
-    status: NOT_STARTED
-    accepted: null
-    evidence: [docs/IMPLEMENTATION_PLAN.md]
+    status: PASS
+    accepted: "2026-11-30"
+    evidence: [reports/M2b_EVIDENCE.md, docs/decisions.md]
     files:
       - src/swingtrade/core/execution.py
       - src/swingtrade/broker/controlled_order.py
       - src/swingtrade/cli.py
     test_markers: [m2b]
     test_gap_reason: "Envio real de ordem não é testável offline; aprovação e ordem exata são humanas."
-    blocked_by: [B-005]
+    blocked_by: []
     requires_approval: true
 
   M2c:
@@ -189,7 +189,6 @@ blockers:
   B-002: {label: "constituintes/GICS PIT", blocks: [M2c, M4]}
   B-003: {label: "earnings PIT", blocks: [M2c, M4]}
   B-004: {label: "API/feed/cotas/licenças", blocks: [M2c]}
-  B-005: {label: "fractional limit/day", blocks: [M2b]}
   B-006: {label: "hipótese OU", blocks: [M3]}
   B-007: {label: "ADF vs Statsmodels", blocks: [M3]}
   B-008: {label: "DTB3/vintage", blocks: [M4]}
@@ -209,6 +208,7 @@ criteria:
   - {milestone: M1-A, ids: "M1A-01..M1A-26", status: PASS, evidence: reports/M1_EVIDENCE.md}
   - {milestone: M1-B, ids: "M1B-01..M1B-11", status: PASS, evidence: reports/M1_B_EVIDENCE.md}
   - {milestone: M2a, ids: "M2A-01..M2A-07", status: PASS, evidence: reports/M2a_EVIDENCE.md}
+  - {milestone: M2b, ids: "M2B-01..M2B-07", status: PASS, evidence: reports/M2b_EVIDENCE.md}
 
 out_of_scope:
   - "Caminho live, adaptador ou endpoint de ordem real."

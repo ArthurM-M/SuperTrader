@@ -61,7 +61,7 @@ Monólito modular; SQLite para estado operacional, eventos, campanhas e trials; 
 - **B-002 Constituintes/GICS PIT — BLOCKING para FORMAL:** fonte/hash/licença/anúncios aguardam auditoria.
 - **B-003 Earnings PIT — BLOCKING para FORMAL:** histórico retrospectivo só EXPLORATORY.
 - **B-004 API/feed/cotas/licenças — BLOCKING para integração:** conferir conta/plano/endpoints atuais e limites IEX. A parcela do M2a (conta Paper, endpoint paper e feed IEX) foi confirmada por D-043; cotas, licenças e limites de IEX permanecem no M2c.
-- **B-005 Fractional `limit/day` — BLOCKING para M2b:** testar em paper; sem fallback market silencioso.
+- **B-005 Fractional `limit/day` — RESOLVED para M2b (D-044):** uma ordem paper fracionária `limit/day` foi aceita e cancelada; ver [`../reports/M2b_EVIDENCE.md`](../reports/M2b_EVIDENCE.md). Sem fallback market silencioso.
 - **B-006 Hipótese OU — BLOCKING para conclusão científica:** placebos contra random walks/resíduos independentes e processos OU conhecidos.
 - **B-007 ADF — BLOCKING para aceite M3:** equivalência Statsmodels ainda não executada no software.
 - **B-008 DTB3/vintage — BLOCKING para gate:** testar conversão, publicação, feriados e accrual.
@@ -277,3 +277,16 @@ de mutação de ordem (`order_mutation=false`). Suíte offline: 367 passed; `ruf
 limpos. A parcela do `B-004` referente ao M2a (conta/plano/endpoint/feed) fica resolvida;
 auditoria de cotas/licenças/limites de IEX permanece no M2c. `B-012` resolvido por D-042.
 `M2b` permanece bloqueado por `B-005`.
+
+### D-044 — Aceite do M2b (ordem Paper controlada e cancelamento) — APPROVED (2026-11-30)
+
+O proprietário aceitou formalmente M2b após revisar o dashboard Paper da Alpaca e os
+eventos do ledger da ordem aprovada `M2B-ORDER-002`. A ordem AAPL `buy`, quantidade
+`0.3`, limite `USD 354`, `limit/day`, foi aceita pela API (`pending_new`), cancelada
+(`canceled`) e mostrou quantidade preenchida `0.00` no dashboard. O feed IEX foi rotulado
+e a quote tinha 0.163910 s de idade no preflight. Evidência, horários, testes e limitações
+estão em [`../reports/M2b_EVIDENCE.md`](../reports/M2b_EVIDENCE.md).
+
+`B-005` fica resolvido para este teste: a compatibilidade fractional `limit/day` foi
+demonstrada na conta Paper observada. Isso não autoriza ordens adicionais, estratégia,
+campanha contínua ou capital real; não muda a regra de não usar fallback `market`.

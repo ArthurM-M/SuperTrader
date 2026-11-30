@@ -2,6 +2,13 @@
 
 Histórico de versões e aceites. Evidências técnicas: [`../reports/M1_EVIDENCE.md`](../reports/M1_EVIDENCE.md) (resumo em [`../reports/M1_SUMMARY.md`](../reports/M1_SUMMARY.md)). Decisões: [`decisions.md`](decisions.md).
 
+## M2b — aceito: uma ordem Paper controlada e cancelamento (30/11/2026)
+
+- M2b `PASS` (D-044). Ordem AAPL buy 0,3 `limit/day` a US$354 aceita (`pending_new`) e cancelada; dashboard confirmou `filled quantity=0.00`. Ledger registrou criação, preflight IEX, submissão, cancelamento solicitado e estado terminal `CANCELED`.
+- Quote IEX tinha bid US$356,18, ask US$356,23 e idade 0,163910 s; limite abaixo do ask. Notional máximo US$106,20. IEX é feed parcial e snapshot, não NBBO nem garantia de execução.
+- No host: `uv run pytest -m m2b` → 85 passed; plano e execução do `paper-order-test` retornaram `PLAN_ONLY` e `OK`. Nenhuma ordem adicional, campanha ou estratégia habilitada. B-005 resolvido para a compatibilidade observada.
+- Evidência operacional e limitações em [`../reports/M2b_EVIDENCE.md`](../reports/M2b_EVIDENCE.md). Próximo milestone: M2c; bloqueios e aprovações remanescentes permanecem.
+
 ## M2a — aceito: Alpaca Paper read-only (29/11/2026)
 
 - M2a `PASS` (D-043). Cliente `swingtrade.broker` estritamente read-only: `TradingClient(..., paper=True)` com endpoint fixo `https://paper-api.alpaca.markets`, defesa de base URL e comando `swingtrade paper-account` (falha antes da rede sem credenciais). Relatório sanitizado (sem `id`/`account_number`/segredos). Dependência `alpaca-py==0.45.0`.

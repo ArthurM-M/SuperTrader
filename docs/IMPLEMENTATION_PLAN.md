@@ -71,6 +71,11 @@ G1 pleno permanece impossível sem os requisitos `FORMAL` e `QUOTE_TRADE`; o loc
 
 **Você aprova explicitamente:** uma ordem de teste e cancelamento. Depois compara dashboard Alpaca, estado final da ordem e ledger. A aprovação não autoriza novas ordens nem campanha contínua.
 
+**Aceito (2026-11-30, D-044):** a ordem Paper aprovada AAPL `buy` de `0.3` ação a
+`USD 354` (`limit/day`) foi aceita, cancelada e reconciliada com o dashboard (filled
+quantity `0.00`) e ledger. B-005 resolvido para esta compatibilidade observada. Evidência
+detalhada e limites do aceite: [`../reports/M2b_EVIDENCE.md`](../reports/M2b_EVIDENCE.md).
+
 ## M2c — Auditoria de fontes de dados gratuitas
 
 **Escopo:** verificar feed, endpoint, cotas, histórico, licença e timestamps da Alpaca; fontes gratuitas para barras/volume, quotes/trades históricos, constituintes/GICS PIT, earnings, ações corporativas, VIX e DTB3. Antes de qualquer backfill, gerar preflight de demanda por símbolo/mês, requisições, bytes e margem; gravar um ledger persistente de uso por provedor/endpoint e mês. Implementar somente adaptadores concretos selecionados após auditoria; um primário por dataset. Fallback apenas após prova e licença.
