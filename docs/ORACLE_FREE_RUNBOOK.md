@@ -20,6 +20,7 @@ inicialmente desabilitados. Não manter loop de polling de mercado o dia todo.
 - Rodar a aplicação com usuário Linux sem privilégios, nunca como `root`.
 - Administração somente pela LAN ou por mecanismo de acesso privado previamente aprovado. Não encaminhar portas no roteador nem expor SSH, Streamlit ou porta administrativa à Internet.
 - Se SSH for usado na LAN, autenticar por chave pessoal protegida; a chave privada nunca vai ao Cline ou repositório.
+- Testes no host são iniciados e controlados pelo proprietário; o agente não recebe acesso direto. Ver [`VIBECODING_GUIDE.md`](VIBECODING_GUIDE.md) §7.
 - Serviços de campanha e UI devem escutar somente em `127.0.0.1` ou interface privada autorizada. Alertas externos são opcionais e ficam desativados por padrão.
 - M2a/M2b precisam de conectividade de saída para os endpoints autorizados; não exigem porta de entrada pública.
 - Alertas externos são opcionais e ficam desativados por padrão.

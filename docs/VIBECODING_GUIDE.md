@@ -217,6 +217,12 @@ Se a conclusão for “não existe fonte gratuita suficiente”, a decisão corr
 
 Antes de instalar o runtime, o Cline deve propor o preflight do computador Debian Trixie real: versão do sistema, recursos e disco disponíveis, Python 3.12 isolado, sincronização de relógio, reinício, conectividade de saída, usuário de serviço, acesso privado e destino de backup fora do host. Não substituir o Python do sistema. Não contratar serviços, comprar hardware, encaminhar portas administrativas nem expor UI à Internet. Custos domésticos incrementais de energia/internet são considerados desprezíveis pelo proprietário, sem quantificação.
 
+### Testes no host e acesso do agente
+
+Separe os testes offline executados no workspace dos testes que dependem do Debian, da conta Paper ou de outros recursos do host. O agente não recebe acesso direto ao servidor, à chave privada SSH nem aos arquivos de segredos. Quando um teste no host for autorizado, o proprietário inicia e controla a sessão, executa o comando aprovado e compartilha apenas a saída sanitizada.
+
+Um `push` ou a aprovação de um milestone não autoriza deploy, execução remota ou testes no host; essas etapas permanecem manuais e exigem a aprovação específica prevista para o teste. Qualquer automação futura que conceda execução remota ou acesso persistente precisa de plano e aprovação próprios, sem expor serviços administrativos à Internet.
+
 Antes de M1-B ser aceito, confira:
 
 - usuário do sistema sem privilégios e SSH com chave protegida;
