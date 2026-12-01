@@ -77,12 +77,18 @@ No host, o registro FRED/ALFRED no ledger (offline, sem rede) fica:
 
 ```sh
 uv run swingtrade quota-verify \
-  --db data/<db> --provider fred --endpoint series_observations --plan free \
+  --db data/trade.db --provider fred --endpoint series_observations --plan free \
   --monthly-symbol-limit 0 --requests-hour-limit 7200 \
   --requests-day-limit 0 --bandwidth-bytes-per-month-limit 0 \
   --verified-at 2026-11-30 --verified-url https://fredaccount.stlouisfed.org/ \
   --note "FRED sem teto mensal/diario/banda; 120 req/min v1 -> 7200 req/h"
 ```
+
+`data/trade.db` é o caminho canônico declarado em `config.yaml` (`data.sqlite_db`),
+resolvido contra `app.project_root` (`"."`), então o comando roda a partir da raiz do
+projeto. O `quota-verify` exige que o arquivo já exista (`DB_NOT_FOUND`) e aplica a
+migração v2→v3 automaticamente; se ainda não houver banco, rode antes
+`uv run swingtrade init-db` (sem `--db`, ele usa o mesmo caminho da configuração).
 
 A coleta live (`VIXCLS`/`DTB3`) exige adaptador read-only e uma amostra autorizada no
 host; nenhuma chamada de rede foi feita neste ambiente.

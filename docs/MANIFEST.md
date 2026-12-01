@@ -29,7 +29,7 @@ SHA-256 dos arquivos entregues; o próprio manifesto é excluído para evitar au
 | `reports/M1_SUMMARY.md` | 2208 | `2346631363a718c2e8eaebea68ea20a0e5694e926c8ccf05d99dbb1bfe848e79` |
 | `reports/M2a_EVIDENCE.md` | 3380 | `07704afc1adb063b56cced078c7649ac29a1574d6b95e79162d465d4829c36b3` |
 | `reports/M2b_EVIDENCE.md` | 5139 | `e4dcb6b9b905886eadc7266e9b82d7ab0234075ed7d643cb889e0424b1c28d14` |
-| `reports/M2c_EVIDENCE.md` | 5998 | `f049b523b2241494e360037c49dec3c466cbaf528d3067820ee02bd5fca79daa` |
+| `reports/M2c_EVIDENCE.md` | 6421 | `7c799be98f756ab3e857c75bc269f68dfe690782d3fc25d4769882c8565a8154` |
 | `scripts/build_nyse_calendar.py` | 7835 | `17ddf6cfa864a5a4cca1f677e9d2f6c3341a2ca0599a186a63271de48bab8b44` |
 | `scripts/update_manifest.py` | 2119 | `bcbe726b33fed854a0bd3002d9d4063bcb5b2356363ef6d0cfc33aafdc59b883` |
 | `src/swingtrade/__init__.py` | 275 | `aea46f3a0a867fb4de7e440409455f482f316ebd7188dd50ddf6cc85212a13cc` |
