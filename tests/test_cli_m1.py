@@ -111,12 +111,12 @@ def test_datasets_verify_detects_tampering(
     assert manifest.manifest_id
 
 
-def test_init_db_reports_v2(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_init_db_reports_v3(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     db = tmp_path / "cli.db"
     init_db(db).close()
     assert main(["init-db", "--db", str(db)]) == 0
     payload = _json(capsys.readouterr().out)
-    assert payload["user_version"] == 2
+    assert payload["user_version"] == 3
 
 
 def test_python_dash_m_entry_point_works() -> None:

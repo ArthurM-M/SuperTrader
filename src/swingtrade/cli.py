@@ -34,6 +34,7 @@ from swingtrade.data.calendar import (
     TradingCalendar,
     verify_calendar_artifact,
 )
+from swingtrade.data.quota import ProviderQuotaBlock, preflight_provider_usage
 from swingtrade.error_catalog import CatalogError, catalog_payload
 from swingtrade.schedule.steps import plan_payload, plan_session
 from swingtrade.status import (
@@ -54,6 +55,11 @@ from swingtrade.storage.csv_io import CsvContractError, export_all
 from swingtrade.storage.ledger import LedgerError, record_db_initialized
 from swingtrade.storage.manifest import ManifestError, load_manifest
 from swingtrade.storage.parquet import ParquetError, partition_dir, verify_partition
+from swingtrade.storage.quota_ledger import (
+    QuotaLedgerError,
+    latest_verified_limits,
+    record_limits,
+)
 from swingtrade.storage.sqlite import SchemaError, init_db
 
 # Comandos expostos. `test_cli` garante que o parser e esta lista permanecem
@@ -75,6 +81,9 @@ COMMAND_NAMES: tuple[str, ...] = (
     "verify-milestone",
     "verification-plan",
     "error-codes",
+    "quota-preflight",
+    "quota-verify",
+    "quota-usage",
 )
 
 
@@ -175,6 +184,38 @@ def build_parser() -> argparse.ArgumentParser:
 
     catalog = subparsers.add_parser("error-codes", help="catálogo compacto de erros")
     catalog.add_argument("--code", default=None)
+
+    quota_preflight = subparsers.add_parser(
+        "quota-preflight", help="estima demanda e bloqueia preflight sem consultar rede"
+    )
+    quota_preflight.add_argument("--db", required=True)
+    quota_preflight.add_argument("--provider", required=True)
+    quota_preflight.add_argument("--endpoint", required=True)
+    quota_preflight.add_argument("--month", required=True)
+    quota_preflight.add_argument("--unique-symbols", required=True, type=int)
+    quota_preflight.add_argument("--requests-hour", required=True, type=int)
+    quota_preflight.add_argument("--requests-day", required=True, type=int)
+    quota_preflight.add_argument("--bytes-estimated", required=True, type=int)
+
+    quota_verify = subparsers.add_parser(
+        "quota-verify", help="registra limites confirmados de um provedor (append-only)"
+    )
+    quota_verify.add_argument("--db", required=True)
+    quota_verify.add_argument("--provider", required=True)
+    quota_verify.add_argument("--endpoint", required=True)
+    quota_verify.add_argument("--plan", required=True)
+    quota_verify.add_argument("--monthly-symbol-limit", required=True, type=int)
+    quota_verify.add_argument("--requests-hour-limit", required=True, type=int)
+    quota_verify.add_argument("--requests-day-limit", required=True, type=int)
+    quota_verify.add_argument("--bandwidth-bytes-per-month-limit", required=True, type=int)
+    quota_verify.add_argument("--verified-at", required=True)
+    quota_verify.add_argument("--verified-url", required=True)
+    quota_verify.add_argument("--note", default=None)
+
+    quota_usage = subparsers.add_parser(
+        "quota-usage", help="relatório append-only do ledger de uso"
+    )
+    quota_usage.add_argument("--db", required=True)
 
     return parser
 
@@ -486,6 +527,115 @@ def _cmd_error_codes(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_quota_preflight(args: argparse.Namespace) -> int:
+    db_path = Path(args.db)
+    if not db_path.is_file():
+        raise CliError("DB_NOT_FOUND", "banco inexistente")
+    conn = init_db(db_path)
+    try:
+        verified = latest_verified_limits(conn, provider_id=args.provider, endpoint=args.endpoint)
+    finally:
+        conn.close()
+    try:
+        payload = preflight_provider_usage(
+            provider_id=args.provider,
+            endpoint=args.endpoint,
+            calendar_month=args.month,
+            unique_symbols=args.unique_symbols,
+            requests_hour=args.requests_hour,
+            requests_day=args.requests_day,
+            bytes_estimated=args.bytes_estimated,
+            limits_verified=verified is not None,
+            monthly_symbol_limit=verified.monthly_symbol_limit if verified else None,
+            requests_hour_limit=verified.requests_hour_limit if verified else None,
+            requests_day_limit=verified.requests_day_limit if verified else None,
+            bandwidth_bytes_per_month_limit=(
+                verified.bandwidth_bytes_per_month_limit if verified else None
+            ),
+        )
+    except ProviderQuotaBlock as exc:
+        _print({"status": "ERROR", "code": exc.code, "message": exc.message}, error=True)
+        return 2
+    if verified is not None:
+        payload["limits_verified_at"] = verified.verified_at
+        payload["limits_verified_url"] = verified.verified_url
+        payload["plan"] = verified.plan
+    _print(payload)
+    return 0
+
+
+def _cmd_quota_verify(args: argparse.Namespace) -> int:
+    db_path = Path(args.db)
+    if not db_path.is_file():
+        raise CliError("DB_NOT_FOUND", "banco inexistente")
+    conn = init_db(db_path)
+    try:
+        record = record_limits(
+            conn,
+            provider_id=args.provider,
+            endpoint=args.endpoint,
+            plan=args.plan,
+            monthly_symbol_limit=args.monthly_symbol_limit,
+            requests_hour_limit=args.requests_hour_limit,
+            requests_day_limit=args.requests_day_limit,
+            bandwidth_bytes_per_month_limit=args.bandwidth_bytes_per_month_limit,
+            verified_at=args.verified_at,
+            verified_url=args.verified_url,
+            note=args.note,
+        )
+    finally:
+        conn.close()
+    _print(
+        {
+            "status": "OK",
+            "limits_seq": record.limits_seq,
+            "provider_id": record.provider_id,
+            "endpoint": record.endpoint,
+            "plan": record.plan,
+            "record_hash": record.record_hash,
+        }
+    )
+    return 0
+
+
+def _cmd_quota_usage(args: argparse.Namespace) -> int:
+    db_path = Path(args.db)
+    if not db_path.is_file():
+        raise CliError("DB_NOT_FOUND", "banco inexistente")
+    conn = init_db(db_path)
+    try:
+        rows = conn.execute(
+            """
+            SELECT usage_seq, provider_id, endpoint, calendar_month, unique_symbols,
+                   requests_hour, requests_day, bytes_observed, limit_errors,
+                   limits_verified_at, limits_verified_url, plan, record_hash
+            FROM provider_usage
+            ORDER BY usage_seq
+            """
+        ).fetchall()
+        limit_rows = conn.execute(
+            """
+            SELECT limits_seq, provider_id, endpoint, plan, monthly_symbol_limit,
+                   requests_hour_limit, requests_day_limit, bandwidth_bytes_per_month_limit,
+                   verified_at, verified_url, note, record_hash
+            FROM provider_limits
+            ORDER BY limits_seq
+            """
+        ).fetchall()
+    finally:
+        conn.close()
+    _print(
+        {
+            "status": "OK",
+            "count": len(rows),
+            "usage": [dict(row) for row in rows],
+            "limits_count": len(limit_rows),
+            "limits": [dict(row) for row in limit_rows],
+        }
+    )
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -505,6 +655,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         "verify-milestone": _cmd_verify_milestone,
         "verification-plan": _cmd_verification_plan,
         "error-codes": _cmd_error_codes,
+        "quota-preflight": _cmd_quota_preflight,
+        "quota-verify": _cmd_quota_verify,
+        "quota-usage": _cmd_quota_usage,
     }
     try:
         return handlers[args.command](args)
@@ -519,9 +672,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         CalendarError,
         ManifestError,
         ParquetError,
+        ProviderQuotaBlock,
         ProjectStateError,
         CatalogError,
         CliError,
+        QuotaLedgerError,
     ) as exc:
         code = getattr(exc, "code", "CLI_ERROR")
         _print({"status": "ERROR", "code": code, "message": str(exc)}, error=True)

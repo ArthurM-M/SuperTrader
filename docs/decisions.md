@@ -290,3 +290,33 @@ estão em [`../reports/M2b_EVIDENCE.md`](../reports/M2b_EVIDENCE.md).
 `B-005` fica resolvido para este teste: a compatibilidade fractional `limit/day` foi
 demonstrada na conta Paper observada. Isso não autoriza ordens adicionais, estratégia,
 campanha contínua ou capital real; não muda a regra de não usar fallback `market`.
+
+## M2c — FRED/ALFRED autorizado para uso interno exploratório (2026-11-30)
+
+### D-045 — FRED/ALFRED como fonte macro interna `EXPLORATORY` — APPROVED (30/11/2026)
+
+O proprietário autorizou o FRED/ALFRED (Federal Reserve Bank of St. Louis) como fonte
+das entradas macro (`VIXCLS`, `DTB3`, `DGS3MO`) para **uso interno pessoal do projeto,
+sem redistribuição**, em escopo `EXPLORATORY`. Não é licença aberta e não autoriza
+`FORMAL`, redistribuição dos dados nem uso por terceiros em desenvolvimento de software.
+
+Evidência declarada pelo proprietário (consulta em 2026-11-30):
+
+- Conta/chave: <https://fredaccount.stlouisfed.org>; chave registrada e armazenada apenas
+  no arquivo protegido do host (`/etc/swingtrade/paper.env`, fora do repositório). O valor
+  nunca entra em chat, config, código, logs, banco, relatórios, exportações ou Git.
+- Plano: gratuito para uso pessoal, sem cobrança pela API.
+- Licença: Termos de Uso do FRED (não é licença aberta); há direitos autorais de terceiros
+  e restrições ao uso em desenvolvimento de software. Uso aprovado: interno,
+  `EXPLORATORY`, sem redistribuição.
+- Limites: API v1 120 requisições/minuto; API v2 2 requisições/segundo. Sem limite diário,
+  mensal ou de banda documentado oficialmente.
+
+Representação no ledger: `requests_hour_limit=7200` (teto conservador derivado de
+120 req/min); `monthly_symbol_limit=0`, `requests_day_limit=0` e
+`bandwidth_bytes_per_month_limit=0` significam **sem teto documentado**
+(`LIMIT_NOT_SPECIFIED`), nunca "teto zero"; toda linha com dimensão sem teto exige `note`.
+O preflight ignora dimensões sem teto e continua bloqueando acima de 90% das dimensões com
+teto confirmado. Isso não resolve `B-001`/`B-002`/`B-003` para `FORMAL`: vintage PIT,
+cobertura, fórmula da taxa e timestamps seguem pendentes de medição no host. A chave não
+foi exposta nem testada pelo agente, cujo ambiente não tem acesso ao host.

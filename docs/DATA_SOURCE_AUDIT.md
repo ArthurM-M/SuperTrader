@@ -21,8 +21,8 @@
 | GICS/setores | anúncios S&P/MSCI + snapshots SPDR auxiliares | reclassificações históricas por data; atuais holdings não bastam | UNVERIFIED |
 | Earnings futuro | Finnhub se a cota gratuita permitir | endpoint/terms/cota e snapshot diário | UNVERIFIED |
 | Earnings histórico | data efetiva retrospectiva apenas em exploratory | snapshots PIT necessários para FORMAL | `EXPLORATORY_ONLY` |
-| VIX | FRED/ALFRED `VIXCLS` | vintage/available-at e revisão | UNVERIFIED |
-| Taxa livre de risco | FRED `DTB3`, cross-check `DGS3MO` | unidade, desconto vs yield, timestamps/vintage, staleness e dias corridos | UNVERIFIED |
+| VIX | FRED/ALFRED `VIXCLS` | vintage/available-at e revisão | `EXPLORATORY_ONLY` (licença interna D-045); vintage/cobertura `UNVERIFIED` |
+| Taxa livre de risco | FRED `DTB3`, cross-check `DGS3MO` | unidade, desconto vs yield, timestamps/vintage, staleness e dias corridos | `EXPLORATORY_ONLY` (licença interna D-045); fórmula/vintage `UNVERIFIED` |
 | Market cap | SEC EDGAR/XBRL | adiado; nenhuma feature da hipótese V9 depende dele | DEFERRED |
 | Notícias | fora do runtime V9 | nenhuma ingestão/chamada de notícias nesta versão | NOT_USED_V9 |
 | Calendário | `pandas_market_calendars` + bolsa | feriados, early close, DST e versão | UNVERIFIED |
@@ -63,6 +63,55 @@ Antes de qualquer consulta em lote, gerar um relatório de demanda planejada: pr
 
 ## Resultado M2c
 Anexar evidência de cada teste, usar estado por campo, declarar limitações e hash do relatório. Se um requisito central continuar incerto: `EXPLORATORY` ou `INCONCLUSIVE`, nunca `FORMAL` por conveniência.
+
+**Estado de implementação: Fase A — EM CURSO/BLOQUEADA externamente.**
+O ledger SQLite v3 (`provider_usage` + `provider_limits`), o preflight offline e os
+comandos `quota-verify`/`quota-preflight`/`quota-usage` foram implementados. O
+preflight lê os limites confirmados da última linha de `provider_limits`; o config
+congelado não autoriza lote. Nenhum provedor teve limites confirmados nesta fase:
+sem linha verificada, todos os jobs em lote continuam bloqueados por
+`PROVIDER_LIMITS_UNVERIFIED`. Nenhum adaptador de rede, backfill, campanha ou ordem
+de estratégia foi habilitado.
+
+O ledger representa dimensão sem teto documentado com `LIMIT_NOT_SPECIFIED = 0`
+(CHECK `>= 0`, `note` obrigatória); o preflight ignora essas dimensões e bloqueia
+acima de 90% das dimensões com teto positivo. FRED/ALFRED tem licença/plano
+aprovados para uso interno `EXPLORATORY` (D-045), mas a chave e a coleta real
+seguem no host, fora do alcance deste ambiente; vintage/cobertura continuam
+`UNVERIFIED`.
+
+## Auditoria documental pública — 2026-11-30
+
+| Fonte/campo | Evidência oficial consultada | Resultado atual | Motivo |
+|---|---|---|---|
+| Alpaca Basic/equities | [Sobre o Market Data API](https://docs.alpaca.markets/us/docs/about-market-data-api), atualizado em 2026-11-24 | `UNVERIFIED` para cota/licença da conta; feed `IEX` confirmado pela página pública | Confirmado publicamente: plano gratuito, IEX em tempo real, 30 símbolos por WebSocket, histórico desde 2016, histórico limitado aos últimos 15 minutos e 200 chamadas/minuto na tabela pública. A conta real, autorização por chave e limites efetivos ainda precisam ser vistos no host pelo proprietário. |
+| Alpaca histórico/quotes/trades | Documentação pública do Market Data API | `UNVERIFIED` / bloqueio para `QUOTE_TRADE` | A cobertura desde 2016 não prova cobertura por ativo, deslistados, timestamps pós-submissão, volume SIP ou licença formal. |
+| Tiingo EOD | [Documentação EOD](https://www.tiingo.com/documentation/end-of-day) e [preços](https://www.tiingo.com/pricing) | `UNVERIFIED` | As páginas são renderizadas por aplicação, não permitiram extrair com segurança nesta consulta os termos, campos, volume Composite, licença ou cotas atuais. Os valores antigos do projeto continuam candidatos, não confirmados. |
+| FRED VIXCLS | [Série VIXCLS](https://fred.stlouisfed.org/series/VIXCLS) | `UNVERIFIED` para API/vintage | Fonte pública identificada; unidade, frequência e fonte CBOE estão publicadas. Acesso por API, chave, vigência, revisão/vintage e disponibilidade ainda exigem teste autorizado no host. |
+| FRED DTB3/DGS3MO | [DTB3](https://fred.stlouisfed.org/series/DTB3), [DGS3MO](https://fred.stlouisfed.org/series/DGS3MO), [ALFRED DTB3](https://alfred.stlouisfed.org/series?seid=DTB3) | `UNVERIFIED` até testar fórmula/vintage | DTB3 é desconto publicado diariamente. DGS3MO é yield de mercado em base de yield. ALFRED mantém históricos de revisão. Conversão, feriados, staleness e conversão normativa continuam por testar. |
+| Constituents/GICS PIT | S&P/MSCI anunciam composição e mudanças | `UNVERIFIED` | Nenhum artefato PIT, licenciado e versionado foi confirmado nesta fase. A lista atual não basta para PIT; commits, anúncios e licença devem ser aprovados antes de persistir. |
+| Earnings PIT | [Finnhub Earnings Calendar](https://finnhub.io/docs/api/earnings-calendar) | `UNVERIFIED`; histórico apenas `EXPLORATORY_ONLY` | Endpoint público identificado, mas plano gratuito, cota, licença, snapshots e disponibilidade efetiva não foram confirmados. |
+| VIX/DTB3 API | Documentação FRED [series observations](https://fred.stlouisfed.org/docs/api/fred/series_observations.html) | `LICENÇA/PLANO OK (D-045)`; vintage/cobertura `UNVERIFIED` | A API permite histórico e `vintage_dates` e requer chave registrada. O proprietário registrou a chave no host; o agente não teve acesso ao host nem testou a API. |
+
+### FRED/ALFRED — declaração do proprietário (2026-11-30)
+
+O proprietário registrou acesso ao FRED com chave própria (`https://fredaccount.stlouisfed.org`,
+consulta em 2026-11-30), plano gratuito para uso pessoal e **sem cobrança pela API**. A
+licença são os Termos de Uso do FRED (não é licença aberta): há direitos autorais de
+terceiros e restrições ao uso em desenvolvimento de software. O uso aprovado é **interno,
+`EXPLORATORY`, sem redistribuição** (D-045). Limites declarados: 120 req/min na API v1 e
+2 req/s na v2; **sem teto diário, mensal ou de banda documentado**. A chave está no arquivo
+protegido do host, fora do repositório, e não foi exposta ao agente; como o ambiente do
+agente não tem acesso ao host, `available_at`/vintage, cobertura e a fórmula da taxa
+permanecem `UNVERIFIED`.
+
+### Limitações da consulta
+
+- Não houve acesso à conta Alpaca, nem credencial, nem amostra real do feed.
+- Não houve acesso autenticado ao Tiingo.
+- Não houve consulta a licenças privadas ou confirmação de plano por cada conta.
+- Não foi possível confirmar cobertura por ativo, deslistados, universo completo, histórico PIT ou bytes reais.
+- Nenhum resultado formal pode ser declarado com base apenas nesta página pública.
 
 ## Infraestrutura do host doméstico
 

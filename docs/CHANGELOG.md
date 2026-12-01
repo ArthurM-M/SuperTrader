@@ -2,6 +2,28 @@
 
 Histórico de versões e aceites. Evidências técnicas: [`../reports/M1_EVIDENCE.md`](../reports/M1_EVIDENCE.md) (resumo em [`../reports/M1_SUMMARY.md`](../reports/M1_SUMMARY.md)). Decisões: [`decisions.md`](decisions.md).
 
+## M2c — Fase A implementada; Fase B bloqueada (30/11/2026)
+
+- Implementados SQLite v3, ledger append-only de uso por provedor/mês e de limites
+  confirmados (`provider_usage`/`provider_limits`), preflight offline que lê os
+  limites verificados do ledger (nunca do config congelado) com margem de 10%,
+  códigos `provider`, comandos `quota-verify`/`quota-preflight`/`quota-usage` e
+  testes M2c.
+- Auditoria pública registrada para Alpaca, Tiingo, FRED/ALFRED e Finnhub.
+  Alpaca Basic confirma IEX e limites públicos, mas não SIP nem cobertura formal.
+  Tiingo, constituentes/GICS PIT e quotes/trades continuam não confirmados.
+- Nenhum adaptador real, backfill, fallback pago, campanha ou ordem de estratégia
+  foi habilitado. M2c continua `NOT_STARTED`, aguardando aprovação e evidência humana.
+- FRED/ALFRED autorizado pelo proprietário para uso interno `EXPLORATORY` (D-045):
+  plano gratuito pessoal, Termos de Uso do FRED (sem redistribuição), 120 req/min (v1)
+  e 2 req/s (v2), sem teto diário/mensal/banda documentado. Limites registrados no
+  ledger como `requests_hour_limit=7200` e dimensões sem teto como
+  `LIMIT_NOT_SPECIFIED = 0` (exige `note`); o preflight ignora dimensão sem teto e
+  mantém o bloqueio acima de 90% das dimensões com teto positivo. A chave fica só no
+  host; o agente não testou a API.
+- Verificação: 411 testes passaram; `ruff check`, `ruff format --check`, `mypy` e
+  `verify-milestone` passaram.
+
 ## M2b — aceito: uma ordem Paper controlada e cancelamento (30/11/2026)
 
 - M2b `PASS` (D-044). Ordem AAPL buy 0,3 `limit/day` a US$354 aceita (`pending_new`) e cancelada; dashboard confirmou `filled quantity=0.00`. Ledger registrou criação, preflight IEX, submissão, cancelamento solicitado e estado terminal `CANCELED`.

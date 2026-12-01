@@ -114,3 +114,216 @@ def test_export_missing_db_fails(tmp_path: Path, capsys: pytest.CaptureFixture[s
         main(["export-csv", "--db", str(tmp_path / "missing.db"), "--out-dir", str(tmp_path)]) == 2
     )
     assert _json(capsys.readouterr().err)["code"] == "DB_NOT_FOUND"
+
+
+@pytest.mark.m2c
+def test_quota_preflight_unverified_blocks(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = tmp_path / "trade.db"
+    assert main(["init-db", "--db", str(db)]) == 0
+    capsys.readouterr()
+    assert (
+        main(
+            [
+                "quota-preflight",
+                "--db",
+                str(db),
+                "--provider",
+                "tiingo",
+                "--endpoint",
+                "eod",
+                "--month",
+                "2026-11",
+                "--unique-symbols",
+                "100",
+                "--requests-hour",
+                "10",
+                "--requests-day",
+                "100",
+                "--bytes-estimated",
+                "1000000",
+            ]
+        )
+        == 2
+    )
+    assert _json(capsys.readouterr().err)["code"] == "PROVIDER_LIMITS_UNVERIFIED"
+
+
+@pytest.mark.m2c
+def test_quota_verify_then_preflight_allows(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = tmp_path / "trade.db"
+    assert main(["init-db", "--db", str(db)]) == 0
+    assert (
+        main(
+            [
+                "quota-verify",
+                "--db",
+                str(db),
+                "--provider",
+                "tiingo",
+                "--endpoint",
+                "eod",
+                "--plan",
+                "free",
+                "--monthly-symbol-limit",
+                "500",
+                "--requests-hour-limit",
+                "50",
+                "--requests-day-limit",
+                "1000",
+                "--bandwidth-bytes-per-month-limit",
+                str(1024 * 1024 * 1024),
+                "--verified-at",
+                "2026-11-30T18:00:00Z",
+                "--verified-url",
+                "https://example.invalid/limits",
+            ]
+        )
+        == 0
+    )
+    assert _json(capsys.readouterr().out)["status"] == "OK"
+    assert (
+        main(
+            [
+                "quota-preflight",
+                "--db",
+                str(db),
+                "--provider",
+                "tiingo",
+                "--endpoint",
+                "eod",
+                "--month",
+                "2026-11",
+                "--unique-symbols",
+                "450",
+                "--requests-hour",
+                "45",
+                "--requests-day",
+                "900",
+                "--bytes-estimated",
+                str(900 * 1024 * 1024),
+            ]
+        )
+        == 0
+    )
+    payload = _json(capsys.readouterr().out)
+    assert payload["allowed"] is True
+    assert payload["plan"] == "free"
+    assert payload["limits_verified_url"] == "https://example.invalid/limits"
+
+
+@pytest.mark.m2c
+def test_quota_preflight_without_db_fails(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert (
+        main(
+            [
+                "quota-preflight",
+                "--db",
+                str(tmp_path / "missing.db"),
+                "--provider",
+                "tiingo",
+                "--endpoint",
+                "eod",
+                "--month",
+                "2026-11",
+                "--unique-symbols",
+                "1",
+                "--requests-hour",
+                "1",
+                "--requests-day",
+                "1",
+                "--bytes-estimated",
+                "1",
+            ]
+        )
+        == 2
+    )
+    assert _json(capsys.readouterr().err)["code"] == "DB_NOT_FOUND"
+
+
+@pytest.mark.m2c
+def test_quota_usage_reports_empty_ledger(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = tmp_path / "trade.db"
+    assert main(["init-db", "--db", str(db)]) == 0
+    assert main(["quota-usage", "--db", str(db)]) == 0
+    payload = _json(capsys.readouterr().out)
+    assert payload["status"] == "OK"
+    assert payload["count"] == 0
+
+
+@pytest.mark.m2c
+def test_quota_verify_not_specified_then_preflight_allows(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    db = tmp_path / "trade.db"
+    assert main(["init-db", "--db", str(db)]) == 0
+    capsys.readouterr()
+    assert (
+        main(
+            [
+                "quota-verify",
+                "--db",
+                str(db),
+                "--provider",
+                "fred",
+                "--endpoint",
+                "series_observations",
+                "--plan",
+                "free",
+                "--monthly-symbol-limit",
+                "0",
+                "--requests-hour-limit",
+                "7200",
+                "--requests-day-limit",
+                "0",
+                "--bandwidth-bytes-per-month-limit",
+                "0",
+                "--verified-at",
+                "2026-11-30T00:00:00Z",
+                "--verified-url",
+                "https://fredaccount.stlouisfed.org/",
+                "--note",
+                "FRED sem teto mensal/diario/banda; 120 req/min v1",
+            ]
+        )
+        == 0
+    )
+    assert _json(capsys.readouterr().out)["status"] == "OK"
+    assert (
+        main(
+            [
+                "quota-preflight",
+                "--db",
+                str(db),
+                "--provider",
+                "fred",
+                "--endpoint",
+                "series_observations",
+                "--month",
+                "2026-11",
+                "--unique-symbols",
+                "3",
+                "--requests-hour",
+                "10",
+                "--requests-day",
+                "12",
+                "--bytes-estimated",
+                "4096",
+            ]
+        )
+        == 0
+    )
+    payload = _json(capsys.readouterr().out)
+    assert payload["allowed"] is True
+    assert payload["limits_not_specified"] == [
+        "bandwidth_bytes_per_month",
+        "monthly_symbols",
+        "requests_day",
+    ]

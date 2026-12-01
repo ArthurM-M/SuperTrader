@@ -82,6 +82,18 @@ def test_guardrails_and_blocks_are_classified() -> None:
     assert CATALOG["PARTITION_CORRUPT"].rerun_after_fix is False
 
 
+def test_provider_payload_errors_are_technical() -> None:
+    for code in (
+        "PROVIDER_USAGE_INVALID",
+        "PROVIDER_LIMITS_INVALID",
+        "PROVIDER_LIMIT_EXCEEDED",
+    ):
+        spec = CATALOG[code]
+        assert spec.kind is ErrorKind.TECHNICAL
+        assert spec.requires_decision_change is False
+    assert CATALOG["PROVIDER_LIMITS_UNVERIFIED"].kind is ErrorKind.HUMAN_BLOCK
+
+
 def test_unknown_code_fails_closed() -> None:
     with pytest.raises(CatalogError) as exc_info:
         lookup("CODIGO_QUE_NAO_EXISTE")

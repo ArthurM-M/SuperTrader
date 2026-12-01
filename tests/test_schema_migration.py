@@ -17,6 +17,8 @@ NEW_TABLES = {
     "symbol_history",
     "instrument_links",
     "schedule_transitions",
+    "provider_usage",
+    "provider_limits",
 }
 
 
@@ -40,13 +42,18 @@ def _tables(conn: sqlite3.Connection) -> set[str]:
     }
 
 
-def test_fresh_database_is_v2_with_all_tables(db_path: Path) -> None:
+def test_fresh_database_is_v3_with_all_tables(db_path: Path) -> None:
     conn = init_db(db_path)
     try:
-        assert conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION == 2
+        assert conn.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION == 3
         assert NEW_TABLES.issubset(_tables(conn))
         sequences = dict(conn.execute("SELECT name, next_value FROM sequences").fetchall())
-        assert sequences == {"ingest_seq": 1, "publication_id": 1}
+        assert sequences == {
+            "ingest_seq": 1,
+            "publication_id": 1,
+            "provider_usage_seq": 1,
+            "provider_limits_seq": 1,
+        }
     finally:
         conn.close()
 
@@ -91,6 +98,41 @@ def test_v2_is_idempotent(db_path: Path) -> None:
         second.close()
 
 
+def test_v2_migrates_to_v3(db_path: Path) -> None:
+    conn = init_db(db_path)
+    conn.execute("DROP TABLE provider_usage")
+    conn.execute("DROP TABLE provider_limits")
+    conn.execute(
+        "DELETE FROM sequences WHERE name IN ('provider_usage_seq', 'provider_limits_seq')"
+    )
+    conn.execute("PRAGMA user_version = 2")
+    conn.close()
+
+    migrated = init_db(db_path)
+    try:
+        assert migrated.execute("PRAGMA user_version").fetchone()[0] == 3
+        assert migrated.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='provider_usage'"
+        ).fetchone()
+        assert migrated.execute(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='provider_limits'"
+        ).fetchone()
+        assert (
+            migrated.execute(
+                "SELECT next_value FROM sequences WHERE name='provider_usage_seq'"
+            ).fetchone()[0]
+            == 1
+        )
+        assert (
+            migrated.execute(
+                "SELECT next_value FROM sequences WHERE name='provider_limits_seq'"
+            ).fetchone()[0]
+            == 1
+        )
+    finally:
+        migrated.close()
+
+
 def test_failed_migration_rolls_back(db_path: Path) -> None:
     _create_v1(db_path, extra_table="instruments")
     with pytest.raises(SchemaError) as exc_info:
@@ -107,7 +149,7 @@ def test_failed_migration_rolls_back(db_path: Path) -> None:
 
 def test_future_version_is_rejected(db_path: Path) -> None:
     conn = init_db(db_path)
-    conn.execute("PRAGMA user_version = 3")
+    conn.execute("PRAGMA user_version = 4")
     conn.close()
     with pytest.raises(SchemaError) as exc_info:
         init_db(db_path)

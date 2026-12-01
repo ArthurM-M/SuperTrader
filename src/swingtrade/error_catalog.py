@@ -118,6 +118,27 @@ FAMILIES: tuple[ErrorFamily, ...] = (
         ),
     ),
     ErrorFamily(
+        name="provider",
+        modules=("swingtrade.data.quota", "swingtrade.storage.quota_ledger"),
+        meaning="auditoria, limite ou uso de provedor gratuito bloqueou uma operação",
+        action=(
+            "obter evidência oficial confirmada; nunca girar contas, "
+            "contornar cota ou reduzir universo"
+        ),
+        kind=ErrorKind.HUMAN_BLOCK,
+        rerun_after_fix=True,
+        requires_decision_change=True,
+        codes=(
+            "PROVIDER_QUOTA_BLOCKED",
+            "PROVIDER_LIMITS_UNVERIFIED",
+            "PROVIDER_LIMITS_INVALID",
+            "PROVIDER_LIMIT_UNKNOWN",
+            "PROVIDER_LIMIT_EXCEEDED",
+            "PROVIDER_USAGE_INVALID",
+            "PROVIDER_ACCOUNT_ROTATION",
+        ),
+    ),
+    ErrorFamily(
         name="periods",
         modules=("swingtrade.data.periods",),
         meaning="trava de períodos/lockbox recusou leitura ou avaliação",
@@ -394,6 +415,21 @@ _OVERRIDES: dict[str, _Override] = {
         action="inserir ALPACA_PAPER_KEY_ID/SECRET_KEY no arquivo protegido do host",
     ),
     "ALPACA_ENDPOINT_NOT_PAPER": _Override(kind=ErrorKind.GUARDRAIL, rerun_after_fix=False),
+    "PROVIDER_USAGE_INVALID": _Override(
+        kind=ErrorKind.TECHNICAL,
+        requires_decision_change=False,
+        action="corrigir o payload de uso do provedor e repetir",
+    ),
+    "PROVIDER_LIMITS_INVALID": _Override(
+        kind=ErrorKind.TECHNICAL,
+        requires_decision_change=False,
+        action="corrigir os limites/evidência informados e repetir",
+    ),
+    "PROVIDER_LIMIT_EXCEEDED": _Override(
+        kind=ErrorKind.TECHNICAL,
+        requires_decision_change=False,
+        action="limite excedido: reduzir demanda ou aguardar a janela; nunca girar contas",
+    ),
 }
 
 

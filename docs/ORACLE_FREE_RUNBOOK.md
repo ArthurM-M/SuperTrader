@@ -41,7 +41,7 @@ inicialmente desabilitados. Não manter loop de polling de mercado o dia todo.
 5. Adaptador deve usar host fixo `https://paper-api.alpaca.markets` e `paper=True`; nenhuma base URL configurável. Não depender do formato da chave para detectar live: o caminho live não existe.
 6. M2a é read-only. Submeter/cancelar uma ordem é outra aprovação (M2b), com tipo, lado, quantidade, limite, cancelamento e critério de sucesso revisados antes.
 7. Em suspeita de exposição, revogar/rotacionar chaves no dashboard e registrar incidente sem revelar segredo.
-8. Se M2c aprovar Tiingo EOD Composite para paper exploratório, inserir `TIINGO_API_TOKEN` no mesmo arquivo protegido, sem incluí-lo na configuração ou nos logs. Se M2c aprovar Finnhub para agenda futura e comprovar que a cota usada é gratuita, adicionar `FINNHUB_API_KEY` ao arquivo protegido. `FRED_API_KEY` só é necessário se o adaptador FRED escolhido usar endpoint autenticado; se não, não solicitar. Se uma fonte não for aprovada, não adicionar nem solicitar seu token.
+8. Se M2c aprovar Tiingo EOD Composite para paper exploratório, inserir `TIINGO_API_TOKEN` no mesmo arquivo protegido, sem incluí-lo na configuração ou nos logs. Se M2c aprovar Finnhub para agenda futura e comprovar que a cota usada é gratuita, adicionar `FINNHUB_API_KEY` ao arquivo protegido. `FRED_API_KEY` está aprovada para uso interno `EXPLORATORY` (D-045) e fica no mesmo arquivo protegido; a chave não vai para config, logs, banco ou relatórios. Se uma fonte não for aprovada, não adicionar nem solicitar seu token.
 
 ## 4. Scheduler/janelas
 

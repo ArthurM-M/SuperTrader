@@ -1,4 +1,4 @@
-"""Conexão SQLite, versão canônica via PRAGMA user_version e schema v2."""
+"""Conexão SQLite, versão canônica via PRAGMA user_version e schema v3."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 _EXPECTED_TABLES = frozenset(
     {
@@ -22,6 +22,8 @@ _EXPECTED_TABLES = frozenset(
         "symbol_history",
         "instrument_links",
         "schedule_transitions",
+        "provider_usage",
+        "provider_limits",
     }
 )
 _EXPECTED_TRIGGERS = frozenset(
@@ -46,6 +48,10 @@ _EXPECTED_TRIGGERS = frozenset(
         "instrument_links_no_delete",
         "schedule_transitions_no_update",
         "schedule_transitions_no_delete",
+        "provider_usage_no_update",
+        "provider_usage_no_delete",
+        "provider_limits_no_update",
+        "provider_limits_no_delete",
     }
 )
 _EXPECTED_INDEXES = frozenset(
@@ -71,10 +77,15 @@ _EXPECTED_INDEXES = frozenset(
         "ux_schedule_attempt_start",
         "ux_schedule_attempt_outcome",
         "idx_schedule_session",
+        "idx_provider_usage_month",
+        "idx_provider_usage_verified",
+        "idx_provider_limits_provider",
+        "ux_provider_limits_verified",
     }
 )
 _SCHEMA_PATH = Path(__file__).with_name("schema.sql")
 _MIGRATION_V1_TO_V2 = Path(__file__).with_name("migrations").joinpath("v1_to_v2.sql")
+_MIGRATION_V2_TO_V3 = Path(__file__).with_name("migrations").joinpath("v2_to_v3.sql")
 
 
 class SchemaError(Exception):
@@ -139,12 +150,23 @@ def _migrate_v1_to_v2(conn: sqlite3.Connection) -> None:
         conn.executescript(_MIGRATION_V1_TO_V2.read_text(encoding="utf-8"))
     except sqlite3.Error as exc:
         raise SchemaError("SCHEMA_MIGRATION_FAILED", "falha ao migrar v1 para v2") from exc
-    if _user_version(conn) != SCHEMA_VERSION:
+    if _user_version(conn) != 2:
         raise SchemaError("SCHEMA_MIGRATION_FAILED", "user_version não avançou para v2")
 
 
+def _migrate_v2_to_v3(conn: sqlite3.Connection) -> None:
+    if not _MIGRATION_V2_TO_V3.is_file():
+        raise SchemaError("SCHEMA_MIGRATION_MISSING", "arquivo de migração v2->v3 ausente")
+    try:
+        conn.executescript(_MIGRATION_V2_TO_V3.read_text(encoding="utf-8"))
+    except sqlite3.Error as exc:
+        raise SchemaError("SCHEMA_MIGRATION_FAILED", "falha ao migrar v2 para v3") from exc
+    if _user_version(conn) != SCHEMA_VERSION:
+        raise SchemaError("SCHEMA_MIGRATION_FAILED", "user_version não avançou para v3")
+
+
 def init_db(path: str | Path) -> sqlite3.Connection:
-    """Inicializa v2 ou migra v1 de forma atômica; falha fechado nas demais versões."""
+    """Inicializa v3 ou migra v1/v2 de forma atômica; falha fechado nas demais versões."""
     conn = open_db(path)
     try:
         version = _user_version(conn)
@@ -165,6 +187,10 @@ def init_db(path: str | Path) -> sqlite3.Connection:
             raise SchemaError("SCHEMA_NEWER_THAN_CODE", "banco mais novo que o código")
         elif version == 1:
             _migrate_v1_to_v2(conn)
+            _migrate_v2_to_v3(conn)
+            _validate_schema(conn)
+        elif version == 2:
+            _migrate_v2_to_v3(conn)
             _validate_schema(conn)
         else:
             raise SchemaError(

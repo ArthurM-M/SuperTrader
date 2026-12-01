@@ -54,6 +54,8 @@ def test_user_version_is_canonical(conn: sqlite3.Connection) -> None:
         "symbol_history",
         "instrument_links",
         "schedule_transitions",
+        "provider_usage",
+        "provider_limits",
     }
     assert "schema_meta" not in tables
 
@@ -91,7 +93,7 @@ def test_partial_database_is_rejected(tmp_path: Path) -> None:
 
 def test_newer_database_is_rejected(db_path: Path) -> None:
     conn = init_db(db_path)
-    conn.execute("PRAGMA user_version = 3")
+    conn.execute("PRAGMA user_version = 4")
     conn.close()
     with pytest.raises(SchemaError) as exc_info:
         init_db(db_path)
