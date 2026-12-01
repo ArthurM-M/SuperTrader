@@ -23,6 +23,12 @@ Histórico de versões e aceites. Evidências técnicas: [`../reports/M1_EVIDENC
   host; o agente não testou a API.
 - Verificação: 411 testes passaram; `ruff check`, `ruff format --check`, `mypy` e
   `verify-milestone` passaram.
+- No host (2026-11-30): `quota-verify` gravou o FRED em `data/trade.db`
+  (`limits_seq: 1`, `record_hash 2b5bac38…e5573103`, idêntico ao teste offline) e o
+  `quota-preflight` autorizou com `used_fraction 0.000139` e `margin_fraction
+  0.999861`, tendo `requests_hour` como única dimensão com teto e três dimensões em
+  `limits_not_specified`. `B-014` segue aberto: Alpaca, Tiingo, Finnhub e backfill em
+  lote continuam sem limites confirmados no ledger.
 
 ## M2b — aceito: uma ordem Paper controlada e cancelamento (30/11/2026)
 

@@ -11,8 +11,8 @@ SHA-256 dos arquivos entregues; o próprio manifesto é excluído para evitar au
 | `AGENT_MAP.md` | 5467 | `eaaa455aa4c16dec47093e344a75eb86752b3672fc2ccf647861a7f12b1fc3fd` |
 | `README.md` | 5381 | `a9540b4d60dae8b32376b459d05e95c1397d2d586f95eb3a23ec2e624fa14bf6` |
 | `config.yaml` | 11966 | `a0fb1b2a3c7684ac6a2a14a19960c4422375ee191c18fcf8c1b2e8181bb21e99` |
-| `docs/CHANGELOG.md` | 15112 | `d9182474ce8e13213436007b458eb37bd03fcc3e916c24dd5b60ace3b26d91d0` |
-| `docs/DATA_SOURCE_AUDIT.md` | 14044 | `a7147ae88f3cc7efa5a5fd50969a332b7154e1a9cd4960a14369df3105aa036f` |
+| `docs/CHANGELOG.md` | 15575 | `67e6070e406a33bc3aafa8f005d0a08fbd89fb855b19d7528b44b30f6af3fe93` |
+| `docs/DATA_SOURCE_AUDIT.md` | 14172 | `9375ed1cf23ec706c8d98780bd2ab2752e1d5dce4659e6242e4091e0aca7c115` |
 | `docs/ERROR_CODES.md` | 2888 | `41bc272ac02262e9ea20c91d2c00d73bba045ec3a6c31f1ac350bddd2c9f885e` |
 | `docs/GUI_SPEC.md` | 16472 | `b4eac8d39bc9a89ccd513ab31087b33adaf7ecd367c3b7932b75f132f78d548e` |
 | `docs/IMPLEMENTATION_PLAN.md` | 16752 | `58c83030913149564be9b8f1145f33ef527fc537f46289cc1e7a744833fc68ab` |
@@ -29,7 +29,7 @@ SHA-256 dos arquivos entregues; o próprio manifesto é excluído para evitar au
 | `reports/M1_SUMMARY.md` | 2208 | `2346631363a718c2e8eaebea68ea20a0e5694e926c8ccf05d99dbb1bfe848e79` |
 | `reports/M2a_EVIDENCE.md` | 3380 | `07704afc1adb063b56cced078c7649ac29a1574d6b95e79162d465d4829c36b3` |
 | `reports/M2b_EVIDENCE.md` | 5139 | `e4dcb6b9b905886eadc7266e9b82d7ab0234075ed7d643cb889e0424b1c28d14` |
-| `reports/M2c_EVIDENCE.md` | 6421 | `7c799be98f756ab3e857c75bc269f68dfe690782d3fc25d4769882c8565a8154` |
+| `reports/M2c_EVIDENCE.md` | 7953 | `5a6ecbca4493c4413ac5c5325c5ec3b0ca99f79468effeb61ef958eee2cca7d6` |
 | `scripts/build_nyse_calendar.py` | 7835 | `17ddf6cfa864a5a4cca1f677e9d2f6c3341a2ca0599a186a63271de48bab8b44` |
 | `scripts/update_manifest.py` | 2119 | `bcbe726b33fed854a0bd3002d9d4063bcb5b2356363ef6d0cfc33aafdc59b883` |
 | `src/swingtrade/__init__.py` | 275 | `aea46f3a0a867fb4de7e440409455f482f316ebd7188dd50ddf6cc85212a13cc` |
